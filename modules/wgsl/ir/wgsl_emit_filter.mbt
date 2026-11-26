@@ -61,7 +61,7 @@ fn wgsl_ir_reachability_mark(items : @set.Set[String], index : Int32) -> Bool {
   if items.contains(key) {
     return false
   }
-  items.add(key)
+  items.insert(key)
   true
 }
 
@@ -683,7 +683,7 @@ fn WgslIrReachability::mark_function_expression_inner(
       offset,
       level,
       depth_ref,
-      _
+      _,
     ) => {
       self.mark_function_expression(shader_module, function, image)
       self.mark_function_expression(shader_module, function, sampler)

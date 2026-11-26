@@ -285,7 +285,7 @@ fn Composer::merge_wgsl_non_resource_dependency_requests(
         ) {
         Some(request_index) => {
           let request = requests[request_index]
-          ordered_base_indexes.add(request_index)
+          ordered_base_indexes.insert(request_index)
           request.import_full_module = true
           ordered_requests.push(request)
         }
@@ -304,7 +304,7 @@ fn Composer::merge_wgsl_non_resource_dependency_requests(
       )
       is Some(request_index) {
       let request = requests[request_index]
-      ordered_base_indexes.add(request_index)
+      ordered_base_indexes.insert(request_index)
       if filtered_items.length() > 0 {
         request.keep_requested_items = true
       }

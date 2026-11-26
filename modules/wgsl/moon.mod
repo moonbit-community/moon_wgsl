@@ -1,6 +1,6 @@
 name = "Milky2018/wgsl"
 
-version = "0.17.6"
+version = "0.17.7"
 
 readme = "README.mbt.md"
 

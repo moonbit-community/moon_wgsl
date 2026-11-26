@@ -76,7 +76,7 @@ fn WgslComposeSemanticIr::record_declared_name(
 ) -> Unit {
   let name = name.trim().to_owned()
   if name != "" {
-    self.declared_names.add(name)
+    self.declared_names.insert(name)
   }
 }
 
@@ -86,7 +86,7 @@ fn WgslComposeSemanticIr::record_reference_path(
   path : WgslReferencePath,
 ) -> Unit {
   if path.segments().length() > 0 {
-    self.reference_path_keys.add(path.text())
+    self.reference_path_keys.insert(path.text())
   }
 }
 
@@ -105,7 +105,7 @@ fn WgslComposeSemanticIr::record_symbol(
   if self.symbol_keys.contains(symbol_key) {
     return
   }
-  self.symbol_keys.add(symbol_key)
+  self.symbol_keys.insert(symbol_key)
   self.symbols.push({ identity, final_name, declared, })
 }
 
@@ -247,7 +247,7 @@ fn WgslComposeSemanticIr::live_binding_plan(
     if seen_binding_keys.contains(binding_key) {
       continue
     }
-    seen_binding_keys.add(binding_key)
+    seen_binding_keys.insert(binding_key)
     if !self.binding_is_referenced(resolved_binding) {
       continue
     }

@@ -347,7 +347,7 @@ fn wgsl_reachable_declaration_map(
     declarations, root_items,
   )
   for name in reachable.included_names {
-    included_names.add(name)
+    included_names.insert(name)
   }
   (included_names, reachable.included_names, reachable.missing_root_items)
 }
@@ -416,7 +416,7 @@ fn wgsl_graph_order_push_unique(
   if name == "" || emitted.contains(name) {
     return
   }
-  emitted.add(name)
+  emitted.insert(name)
   ordered.push(name)
 }
 
@@ -486,7 +486,7 @@ fn wgsl_declaration_graph_visit_import_order(
     is Some(block) else {
     return
   }
-  visiting.add(name)
+  visiting.insert(name)
   let dependencies = wgsl_graph_block_dependencies_in_ast_order(
     block, declaration_blocks, declaration_names,
   )
@@ -524,7 +524,7 @@ fn wgsl_declaration_graph_visit_naga_dependency_order(
     is Some(block) else {
     return
   }
-  visiting.add(name)
+  visiting.insert(name)
   let dependencies = wgsl_graph_block_dependencies_in_ast_order(
     block, declaration_blocks, declaration_names,
   )
@@ -548,7 +548,7 @@ fn wgsl_declaration_graph_naga_dependency_order(
   for block in declaration_blocks {
     let name = block.name()
     if name != "" {
-      declaration_names.add(name)
+      declaration_names.insert(name)
     }
   }
   for block in declaration_blocks {
@@ -574,7 +574,7 @@ fn wgsl_declaration_graph_reachable_import_order(
   let declaration_names : @set.Set[String] = Set([])
   for block in declaration_blocks {
     if block.name() != "" {
-      declaration_names.add(block.name())
+      declaration_names.insert(block.name())
     }
   }
   for
@@ -796,7 +796,7 @@ fn collect_wgsl_naga_dependency_pulled_item_origins_from_graph(
   for block in graph.declaration_blocks {
     let name = block.name()
     if name != "" {
-      declaration_names.add(name)
+      declaration_names.insert(name)
     }
   }
   let pulled : Map[String, WgslModuleItemOrigin] = Map([])
@@ -855,7 +855,7 @@ fn wgsl_declaration_graph_mark_dependency_pull(
     is Some(block) else {
     return
   }
-  visiting.add(name)
+  visiting.insert(name)
   let dependencies = wgsl_graph_block_dependencies_in_ast_order(
     block, declaration_blocks, declaration_names,
   )

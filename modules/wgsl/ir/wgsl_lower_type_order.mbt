@@ -33,11 +33,11 @@ fn wgsl_ir_struct_predeclare_order(
     match declaration.data() {
       Struct(struct_decl) => {
         let name = struct_decl.name().name()
-        struct_names.add(name)
+        struct_names.insert(name)
         if entry_names.contains(name) {
           continue
         }
-        entry_names.add(name)
+        entry_names.insert(name)
         first_uses.set(name, declaration.start())
         entries.push({
           declaration,
@@ -127,7 +127,7 @@ fn wgsl_ir_push_struct_predeclare_entry_with_dependencies(
   if emitted.contains(index) || visiting.contains(index) {
     return
   }
-  visiting.add(index)
+  visiting.insert(index)
   for dependency in entries[index].dependencies {
     match index_by_name.get(dependency) {
       Some(dependency_index) if dependency_index != index =>
@@ -139,7 +139,7 @@ fn wgsl_ir_push_struct_predeclare_entry_with_dependencies(
   }
   ignore(visiting.remove(index))
   if !emitted.contains(index) {
-    emitted.add(index)
+    emitted.insert(index)
     ordered.push(entries[index])
   }
 }

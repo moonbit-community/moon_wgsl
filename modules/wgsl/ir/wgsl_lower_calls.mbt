@@ -181,7 +181,7 @@ fn wgsl_ir_collect_pointer_call_lvalue_emit_suppression(
     | Some(AccessIndex(base, _))
     | Some(Component(base, _))
     | Some(Swizzle(_, base, _)) => {
-      suppressed.add(handle.index())
+      suppressed.insert(handle.index())
       wgsl_ir_collect_pointer_call_lvalue_emit_suppression(
         function, base, suppressed,
       )
@@ -747,7 +747,7 @@ priv enum WgslIrTextureOffsetPlan {
     String,
     Array[@ast.WgslExprNode],
     Array[Handle],
-    Int32
+    Int32,
   )
   FinishTemplatedTextureOffsetConstructor(Handle, Array[Handle])
 }
@@ -827,7 +827,7 @@ fn WgslIrLowerer::finish_texture_offset_plan(
       name,
       arguments,
       lowered_arguments,
-      expression_mark
+      expression_mark,
     ) =>
       self.finish_function_constructor_call(
         name,

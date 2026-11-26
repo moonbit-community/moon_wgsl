@@ -179,7 +179,7 @@ fn collect_missing_wgsl_export_roots(
 ) -> Array[String] {
   let declared : @set.Set[String] = Set([])
   for declaration in declarations {
-    declared.add(declaration.name())
+    declared.insert(declaration.name())
   }
   let missing : Array[String] = []
   for root in root_items {

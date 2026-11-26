@@ -70,7 +70,7 @@ pub(all) enum Statement {
     SubgroupOperation,
     CollectiveOperation,
     Handle,
-    Handle
+    Handle,
   )
   CooperativeStore(Handle, CooperativeData)
 }

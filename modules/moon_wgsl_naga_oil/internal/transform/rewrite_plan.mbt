@@ -86,7 +86,7 @@ fn WgslBoundReferenceRewritePlan::push(
   if self.keys.contains(key) {
     return
   }
-  self.keys.add(key)
+  self.keys.insert(key)
   self.entries.push({
     start: identifier.start(),
     end: identifier.end(),

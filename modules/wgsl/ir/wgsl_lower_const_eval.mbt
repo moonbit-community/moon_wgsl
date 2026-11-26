@@ -576,7 +576,7 @@ fn WgslIrIntegerValue::is_abstract(self : WgslIrIntegerValue) -> Bool {
 fn WgslIrIntegerValue::to_abstract_int64(self : WgslIrIntegerValue) -> Int64 {
   match self {
     Abstract(value) => value
-    Signed(value) => Int64::from_int(value)
+    Signed(value) => value.to_int64()
     Unsigned(value) => value.to_uint64().reinterpret_as_int64()
   }
 }
@@ -625,7 +625,7 @@ fn WgslIrIntegerValue::to_unsigned(
     Unsigned(value) => value
     Signed(value) => wgsl_ir_non_negative_int_to_uint(value)
     Abstract(value) => {
-      if value < Int64::from_int(0) {
+      if value < 0L {
         raise UnsupportedExpression(
           "unsigned integer expression contains a negative operand",
         )
@@ -670,7 +670,7 @@ fn WgslIrIntegerValue::to_signed_literal(
 ) -> Literal raise WgslIrLowerError {
   let value = self.to_signed_int()
   match width {
-    8 => I64(Int64::from_int(value))
+    8 => I64(value.to_int64())
     _ => I32(value)
   }
 }
@@ -693,10 +693,10 @@ fn WgslIrIntegerValue::to_abstract_int_literal(
 ) -> Literal raise WgslIrLowerError {
   match self {
     Abstract(value) => AbstractInt(value)
-    Signed(value) => AbstractInt(Int64::from_int(value))
+    Signed(value) => AbstractInt(value.to_int64())
     Unsigned(value) =>
       AbstractInt(
-        Int64::from_int(WgslIrIntegerValue::Unsigned(value).to_signed_int()),
+        WgslIrIntegerValue::Unsigned(value).to_signed_int().to_int64(),
       )
   }
 }
@@ -1473,7 +1473,7 @@ fn WgslIrLowerer::fold_function_scalar_constructor_argument(
         value =>
           Some(
             match scalar.width {
-              8 => I64(Int64::from_int(value.to_signed_int()))
+              8 => I64(value.to_signed_int().to_int64())
               _ => I32(value.to_signed_int())
             },
           )

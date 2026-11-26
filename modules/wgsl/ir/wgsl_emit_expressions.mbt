@@ -220,7 +220,7 @@ fn WgslIrEmitter::emit_expression(
       offset,
       level,
       depth_ref,
-      clamp_to_edge
+      clamp_to_edge,
     ) =>
       self.image_sample_expression(
         function, image, sampler, gather, coordinate, array_index, offset, level,

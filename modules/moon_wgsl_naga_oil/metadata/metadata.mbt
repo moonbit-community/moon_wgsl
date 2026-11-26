@@ -24,7 +24,7 @@ fn try_get_preprocessor_metadata(
         let (is_scope, def) = metadata_scope_def_from_directive(directive)
         if is_scope {
           if def is Some(def_name) {
-            effective_defs.add(def_name)
+            effective_defs.insert(def_name)
           }
         } else if directive.has_required_tail_separator() &&
           directive.kind() == Import {

@@ -130,7 +130,7 @@ fn WgslIrValidator::validate_function_expression(
       offset,
       level,
       depth_ref,
-      _
+      _,
     ) => {
       self.validate_function_expression_handle(function, image)
       self.validate_function_expression_handle(function, sampler)

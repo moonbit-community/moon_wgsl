@@ -195,7 +195,7 @@ fn Composer::compose_wgsl_import_requests(
     if session.visited.contains(visit_key) {
       continue
     }
-    session.visited.add(visit_key)
+    session.visited.insert(visit_key)
     let emitted_selected_items : Array[String] = []
     let processed = self.processed_registered_wgsl_compose_module(
       request.rel_path,
@@ -349,7 +349,7 @@ fn Composer::compose_wgsl_import_requests(
     for i in origin_start_index..<session.symbols.source_origins.length() {
       let origin = session.symbols.source_origins[i]
       if origin.rel_path == request.rel_path {
-        emitted_source_starts.add(origin.source_start)
+        emitted_source_starts.insert(origin.source_start)
       }
     }
     for i in origin_start_index..<session.symbols.source_origins.length() {
@@ -557,10 +557,10 @@ fn Composer::compose_wgsl_import_requests(
       }
     }
     if request.import_full_module {
-      session.visited.add(full_module_key)
+      session.visited.insert(full_module_key)
     } else {
       for requested_item in emitted_selected_items {
-        session.visited.add(
+        session.visited.insert(
           wgsl_imported_item_emission_key(request.rel_path, requested_item),
         )
       }

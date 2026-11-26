@@ -389,7 +389,7 @@ pub(all) enum Expression {
     Handle?,
     SampleLevel,
     Handle?,
-    Bool
+    Bool,
   )
   ImageLoad(Handle, Handle, Handle?, Handle?, Handle?)
   ImageQuery(Handle, ImageQuery)
@@ -422,7 +422,7 @@ pub(all) enum Expression {
     CooperativeSize,
     CooperativeSize,
     CooperativeRole,
-    CooperativeData
+    CooperativeData,
   )
   CooperativeMultiplyAdd(Handle, Handle, Handle)
 }

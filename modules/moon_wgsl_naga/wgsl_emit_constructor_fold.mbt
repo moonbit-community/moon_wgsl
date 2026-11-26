@@ -46,7 +46,7 @@ fn WgslIrEmitter::expression_tree_contains_folded_local_constant(
         Some(
           FoldedLocalConstant
           | RetainedSourceLetExpression
-          | SourceLocalConstInitializer
+          | SourceLocalConstInitializer,
         ) => return true
         _ => ()
       }
@@ -130,7 +130,7 @@ fn wgsl_ir_float_value_from_numeric_literal(literal : Literal) -> Double? {
   match literal {
     F16(value) | F64(value) | AbstractFloat(value) => Some(value)
     F32(value) | F32Exact(value) => Some(value.to_double())
-    I32(value) => Some(Double::from_int(value))
+    I32(value) => Some(value.to_double())
     U32(value) => Some(value.to_double())
     AbstractInt(value) => Some(value.to_double())
     _ => None
@@ -140,7 +140,7 @@ fn wgsl_ir_float_value_from_numeric_literal(literal : Literal) -> Double? {
 ///|
 fn WgslIrEmitIntegerValue::to_double(self : WgslIrEmitIntegerValue) -> Double? {
   match self {
-    Signed(value) => Some(Double::from_int(value))
+    Signed(value) => Some(value.to_double())
     Unsigned(value) => Some(value.to_double())
     Abstract(value) => Some(value.to_double())
   }

@@ -1,11 +1,11 @@
 name = "Milky2018/moon_wgsl"
 
-version = "0.17.6"
+version = "0.17.7"
 
 import {
-  "Milky2018/wgsl@0.17.6",
-  "Milky2018/moon_wgsl_naga_oil@0.17.6",
-  "Milky2018/moon_wesl@0.17.6",
+  "Milky2018/wgsl@0.17.7",
+  "Milky2018/moon_wgsl_naga_oil@0.17.7",
+  "Milky2018/moon_wesl@0.17.7",
 }
 
 readme = "README.mbt.md"

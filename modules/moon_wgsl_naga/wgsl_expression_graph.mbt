@@ -37,7 +37,7 @@ fn wgsl_ir_function_expression_graph_contains_inner(
   if visited.contains(root.index()) {
     return false
   }
-  visited.add(root.index())
+  visited.insert(root.index())
   match function.expressions.items.get(root.index()) {
     Some(expression) =>
       wgsl_ir_function_expression_operands_contain(
@@ -98,7 +98,7 @@ fn wgsl_ir_function_expression_operands_contain(
       offset,
       level,
       depth_ref,
-      _
+      _,
     ) =>
       wgsl_ir_function_handle_contains(function, image, needle, visited) ||
       wgsl_ir_function_handle_contains(function, sampler, needle, visited) ||

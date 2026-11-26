@@ -378,7 +378,7 @@ fn apply_wgsl_virtual_overrides_checked_with_binding_plan(
   let override_raw_targets : Map[String, String] = Map([])
   for block in graph.declaration_blocks {
     if block.name() != "" && wgsl_graph_block_is_virtual_fn(block) {
-      virtual_names.add(block.name())
+      virtual_names.insert(block.name())
     }
   }
   for block in graph.declaration_blocks {
@@ -539,7 +539,7 @@ pub fn strip_wgsl_virtual_functions(
       out.write_string(emit_wgsl_graph_block_canonical(block))
     }
     if block.name() != "" {
-      emitted_names.add(block.name())
+      emitted_names.insert(block.name())
     }
   }
   out.to_string()

@@ -16,7 +16,7 @@ fn collect_effective_def_names(
   effective_defs : @set.Set[String],
 ) -> Unit {
   for reference in parse_wgsl_shader_def_references(line) {
-    effective_defs.add(reference.name())
+    effective_defs.insert(reference.name())
   }
 }
 
@@ -32,9 +32,9 @@ fn parse_define_value(raw_value : String) -> ShaderDefValue {
   if value == "false" {
     return Bool(false)
   }
-  let parsed_unsigned = @string.parse_uint(value[:], base=10) catch {
+  let parsed_unsigned = @string.parse_uint(value[:], radix=10) catch {
     _ => {
-      let parsed = @string.parse_int(value[:], base=10) catch {
+      let parsed = @string.parse_int(value[:], radix=10) catch {
         _ => return Bool(false)
       }
       return Int(parsed)

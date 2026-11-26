@@ -163,10 +163,10 @@ fn WgslComposeSemanticFacts::WgslComposeSemanticFacts(
   let reference_keys : @set.Set[String] = Set([])
   let unqualified_reference_names : @set.Set[String] = Set([])
   for reference in references {
-    reference_keys.add(reference.text())
+    reference_keys.insert(reference.text())
     let segments = reference.segments()
     if segments.length() == 1 {
-      unqualified_reference_names.add(segments[0])
+      unqualified_reference_names.insert(segments[0])
     }
   }
   {
@@ -724,7 +724,7 @@ fn wgsl_semantic_order_import_target_plans_by_reference(
     if best_index < 0 {
       return ordered
     }
-    picked.add(best_index)
+    picked.insert(best_index)
     ordered.push(plans[best_index])
   }
   ordered

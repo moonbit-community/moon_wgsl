@@ -31,7 +31,7 @@ pub fn WgslDirectives::to_wgsl_string(self : WgslDirectives) -> String {
   let all_enables : @set.Set[String] = Set([])
   for enable in self.enables {
     for extension in enable.extensions {
-      all_enables.add(extension)
+      all_enables.insert(extension)
     }
   }
   if !all_enables.is_empty() {
@@ -44,7 +44,7 @@ pub fn WgslDirectives::to_wgsl_string(self : WgslDirectives) -> String {
   let all_requires : @set.Set[String] = Set([])
   for requires in self.requires {
     for extension in requires.extensions {
-      all_requires.add(extension)
+      all_requires.insert(extension)
     }
   }
   if !all_requires.is_empty() {

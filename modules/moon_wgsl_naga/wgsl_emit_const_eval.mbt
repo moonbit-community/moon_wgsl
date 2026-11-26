@@ -199,7 +199,7 @@ fn WgslIrEmitter::eval_constant_float_expression_for_emit(
   }
   match self.shader_module.constants.items.get(index) {
     Some(constant) => {
-      visiting_constants.add(index)
+      visiting_constants.insert(index)
       let result = self.eval_global_float_expression_for_emit(
         constant.init,
         visiting_constants,
@@ -351,7 +351,7 @@ fn WgslIrEmitter::eval_constant_integer_expression_for_emit(
   }
   match self.shader_module.constants.items.get(handle.index()) {
     Some(constant) => {
-      visiting_constants.add(handle.index())
+      visiting_constants.insert(handle.index())
       let result = self.eval_global_integer_expression_for_emit(
         constant.init,
         visiting_constants,
@@ -886,8 +886,7 @@ fn WgslIrEmitIntegerValue::to_signed_int(
   match self {
     Signed(value) => Some(value)
     Abstract(value) =>
-      if value >= Int64::from_int(-2147483648) &&
-        value <= Int64::from_int(2147483647) {
+      if value >= -2147483648L && value <= 2147483647L {
         Some(value.to_int())
       } else {
         None
@@ -917,7 +916,7 @@ fn wgsl_ir_emit_non_negative_int_to_uint(value : Int32) -> UInt32? {
 
 ///|
 fn wgsl_ir_emit_non_negative_int64_to_uint(value : Int64) -> UInt32? {
-  if value < Int64::from_int(0) {
+  if value < 0L {
     return None
   }
   if value > 4294967295L {

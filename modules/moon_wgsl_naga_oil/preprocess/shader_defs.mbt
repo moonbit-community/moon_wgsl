@@ -113,13 +113,13 @@ fn eval_if_condition(
           raise InvalidShaderDefComparisonValue(def, value, "bool", offset)
       }
     Int(int_value) => {
-      let parsed = @string.parse_int(value[:], base=10) catch {
+      let parsed = @string.parse_int(value[:], radix=10) catch {
         _ => raise InvalidShaderDefComparisonValue(def, value, "int", offset)
       }
       compare_int_values(int_value, parsed, operator, offset)
     }
     UInt(uint_value) => {
-      let parsed = @string.parse_uint(value[:], base=10) catch {
+      let parsed = @string.parse_uint(value[:], radix=10) catch {
         _ => raise InvalidShaderDefComparisonValue(def, value, "uint", offset)
       }
       compare_uint_values(uint_value, parsed, operator, offset)

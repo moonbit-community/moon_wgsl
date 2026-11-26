@@ -196,7 +196,7 @@ fn source_contains_comment_marker(source : String) -> Bool {
 
 ///|
 fn replace_comments_preserving_line_endings(source : String) -> String {
-  let output = StringBuilder(size_hint=utf8_byte_length(source))
+  let output = StringBuilder(capacity=utf8_byte_length(source))
   let mut state = CommentState::None
   let mut line_start = 0
   let mut index = 0

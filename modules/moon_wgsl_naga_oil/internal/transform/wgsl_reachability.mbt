@@ -29,7 +29,7 @@ fn wgsl_analysis_declaration_name_map(
   for i in 0..<declarations.length() {
     let decl = declarations[i]
     if decl.name() != "" {
-      declaration_names.add(decl.name())
+      declaration_names.insert(decl.name())
       declaration_indexes.set(decl.name(), i)
     }
   }

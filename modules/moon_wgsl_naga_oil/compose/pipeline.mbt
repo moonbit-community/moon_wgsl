@@ -29,7 +29,7 @@ fn drop_wgsl_import_directives_from_scan_items(
   items : Array[WgslDirectiveScanItem],
   source : String,
 ) -> String {
-  let out = StringBuilder(size_hint=source.length())
+  let out = StringBuilder(capacity=source.length())
   for item in items {
     match item.kind() {
       Directive(directive) if directive.kind() == Import => ()
@@ -221,7 +221,7 @@ fn WgslComposeEmitter::emit_source_with_path(
         )
     }
   }
-  let merged = StringBuilder(size_hint=prepared.active_source.length())
+  let merged = StringBuilder(capacity=prepared.active_source.length())
   let bindings = WgslComposeBindingSet()
   for binding in inherited_bindings.bindings {
     bindings.push(binding)
@@ -321,7 +321,7 @@ fn WgslComposeEmitter::emit_root(
     root_source,
     None,
   )
-  self.session.visited.add(normalized_rel)
+  self.session.visited.insert(normalized_rel)
   self.session.active_rel_paths.push(normalized_rel)
   let composed = self.emit_source_with_path(
     normalized_rel,
@@ -419,7 +419,7 @@ fn WgslComposeSymbolTable::generated_import_provenance(
   for binding in self.virtual_override_final_names {
     let name = binding.override_name
     if !seen.contains(name) {
-      seen.add(name)
+      seen.insert(name)
       provenance.push(
         WgslNagaGeneratedImportProvenance(
           name,
@@ -448,7 +448,7 @@ fn WgslComposeSymbolTable::generated_import_provenance(
     }
     let name = origin.generated_symbol_name()
     if !seen.contains(name) {
-      seen.add(name)
+      seen.insert(name)
       provenance.push(
         WgslNagaGeneratedImportProvenance(
           name,

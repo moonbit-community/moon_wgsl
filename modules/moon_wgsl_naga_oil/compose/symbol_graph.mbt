@@ -419,7 +419,7 @@ pub fn WgslComposeLinkGraph::record_symbol(
   if self.symbol_keys.contains(key) {
     return
   }
-  self.symbol_keys.add(key)
+  self.symbol_keys.insert(key)
   self.symbol_nodes.push({ identity, })
 }
 
@@ -428,7 +428,7 @@ pub fn WgslComposeLinkGraph::mark_reachable(
   self : WgslComposeLinkGraph,
   identity : WgslComposeSymbolIdentity,
 ) -> Unit {
-  self.reachable_symbol_keys.add(identity.key())
+  self.reachable_symbol_keys.insert(identity.key())
 }
 
 ///|
@@ -449,7 +449,7 @@ pub fn WgslComposeLinkGraph::record_import_edge(
   if self.import_edge_keys.contains(key) {
     return
   }
-  self.import_edge_keys.add(key)
+  self.import_edge_keys.insert(key)
   self.import_edges.push(edge)
 }
 

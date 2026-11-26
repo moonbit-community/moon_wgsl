@@ -218,7 +218,7 @@ fn WgslIrTypeInference::cooperative_matrix_type_handle(
         existing_columns,
         existing_rows,
         existing_scalar,
-        existing_role
+        existing_role,
       ) =>
         if existing_columns == columns &&
           existing_rows == rows &&

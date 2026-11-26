@@ -252,7 +252,7 @@ fn push_wgsl_import_request_with_declared_dependencies(
   if visiting.contains(index) {
     return
   }
-  visiting.add(index)
+  visiting.insert(index)
   for dependency_index in dependency_indexes[index] {
     push_wgsl_import_request_with_declared_dependencies(
       requests, dependency_indexes, dependency_index, visiting, emitted, ordered,
@@ -260,7 +260,7 @@ fn push_wgsl_import_request_with_declared_dependencies(
   }
   visiting.remove(index)
   if !emitted.contains(index) {
-    emitted.add(index)
+    emitted.insert(index)
     ordered.push(requests[index])
   }
 }

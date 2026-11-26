@@ -426,7 +426,7 @@ priv enum ConstEvalStatement {
     ConstEvalStatement?,
     ConstEvalExpr?,
     ConstEvalStatement?,
-    Array[ConstEvalStatement]
+    Array[ConstEvalStatement],
   )
   Break
   BreakIf(ConstEvalExpr)
@@ -1751,11 +1751,11 @@ fn const_eval_parse_integer_literal(
   if normalized.length() >= 2 &&
     (normalized[:2].to_owned() == "0x" || normalized[:2].to_owned() == "0X") {
     let digits = normalized[2:normalized.length()].to_owned()
-    return @string.parse_int64(digits[:], base=16) catch {
+    return @string.parse_int64(digits[:], radix=16) catch {
       _ => raise Validation("invalid integer literal `\{text}`")
     }
   }
-  @string.parse_int64(normalized[:], base=10) catch {
+  @string.parse_int64(normalized[:], radix=10) catch {
     _ => raise Validation("invalid integer literal `\{text}`")
   }
 }
@@ -1804,7 +1804,7 @@ fn const_eval_parse_hex_float_literal(
   let mantissa = body[:exponent_index].to_owned()
   let exponent = @string.parse_int(
     body[exponent_index + 1:body.length()],
-    base=10,
+    radix=10,
   ) catch {
     _ => raise Validation("invalid float literal `\{text}`")
   }

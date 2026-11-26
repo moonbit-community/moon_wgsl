@@ -555,12 +555,12 @@ fn compose_case_parse_value_define_value(
   }
   if value.has_suffix("u") || value.has_suffix("U") {
     let body = value[:value.length() - 1].to_owned()
-    let parsed = @string.parse_uint(body[:], base=10) catch {
+    let parsed = @string.parse_uint(body[:], radix=10) catch {
       _ => abort("invalid unsigned --value-def value: \{raw}")
     }
     return UInt(parsed)
   }
-  let parsed_int = @string.parse_int(value[:], base=10) catch {
+  let parsed_int = @string.parse_int(value[:], radix=10) catch {
     _ => abort("invalid --value-def value: \{raw}")
   }
   Int(parsed_int)

@@ -319,8 +319,8 @@ fn wgsl_ir_i32_literal_from_numeric_literal(
 
 ///|
 fn wgsl_ir_int64_to_i32(value : Int64) -> Int32 raise WgslIrLowerError {
-  let min = Int64::from_int(-2147483648)
-  let max = Int64::from_int(2147483647)
+  let min = -2147483648L
+  let max = 2147483647L
   if value < min || value > max {
     raise UnsupportedExpression("i32 literal \{value}")
   }
@@ -340,7 +340,7 @@ fn wgsl_ir_int64_to_u32(
   value : Int64,
   source : String,
 ) -> UInt32 raise WgslIrLowerError {
-  if value < Int64::from_int(0) {
+  if value < 0L {
     raise UnsupportedExpression(source)
   }
   if value > 4294967295L {
@@ -389,7 +389,7 @@ fn wgsl_ir_int64_literal_from_text(
     ) {
     for i in 2..<end {
       match wgsl_ir_hex_digit_value(body.code_unit_at(i).to_int()) {
-        Some(digit) => value = value * 16 + Int64::from_int(digit)
+        Some(digit) => value = value * 16 + digit.to_int64()
         None => raise UnsupportedExpression(text)
       }
     }
@@ -400,7 +400,7 @@ fn wgsl_ir_int64_literal_from_text(
     if code < 48 || code > 57 {
       raise UnsupportedExpression(text)
     }
-    value = value * 10 + Int64::from_int(code - 48)
+    value = value * 10 + (code - 48).to_int64()
   }
   value
 }
@@ -468,7 +468,7 @@ fn wgsl_ir_numeric_literal_to_small_int(
       let value = wgsl_ir_int64_literal_from_text(literal.raw_text) catch {
         _ => return None
       }
-      if value <= Int64::from_int(2147483647) {
+      if value <= 2147483647L {
         Some(value.to_int())
       } else {
         None

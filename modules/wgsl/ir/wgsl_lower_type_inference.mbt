@@ -24,7 +24,7 @@ fn WgslIrLowerer::infer_constant_declaration_type(
   if self.constant_type_inference_stack.contains(name) {
     raise MissingType(name)
   }
-  self.constant_type_inference_stack.add(name)
+  self.constant_type_inference_stack.insert(name)
   let ty = match constant.ty_ref() {
     Some(ty_ref) => self.lower_type_ref(ty_ref)
     None =>

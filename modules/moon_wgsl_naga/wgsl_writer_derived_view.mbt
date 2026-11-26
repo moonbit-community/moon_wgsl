@@ -391,7 +391,7 @@ fn WgslIrDerivedModuleBuilder::import_type(
   match self.planner.shader_module.types.items.get(index) {
     Some(ty) => {
       self.import_type_inner_dependencies(ty.inner)
-      self.seen_types.add(index)
+      self.seen_types.insert(index)
       self.view.types.push(index)
     }
     None => ()
@@ -456,7 +456,7 @@ fn WgslIrDerivedModuleBuilder::import_constant(
   match self.planner.shader_module.constants.items.get(index) {
     Some(constant) => {
       self.import_type_handle(constant.ty)
-      self.seen_constants.add(index)
+      self.seen_constants.insert(index)
       self.view.constants.push(index)
       self.import_global_expression(constant.init)
     }
@@ -479,7 +479,7 @@ fn WgslIrDerivedModuleBuilder::import_override(
         Some(init) => self.import_global_expression(init)
         None => ()
       }
-      self.seen_overrides.add(index)
+      self.seen_overrides.insert(index)
       self.view.overrides.push(index)
     }
     None => ()
@@ -501,7 +501,7 @@ fn WgslIrDerivedModuleBuilder::import_global(
         Some(init) => self.import_global_expression(init)
         None => ()
       }
-      self.seen_globals.add(index)
+      self.seen_globals.insert(index)
       self.view.global_variables.push(index)
     }
     None => ()
@@ -590,7 +590,7 @@ fn WgslIrDerivedModuleBuilder::import_function_inner(
         self.import_type_handle(local_var.ty)
       }
       self.import_function_block(function, function.body, visiting)
-      self.seen_functions.add(index)
+      self.seen_functions.insert(index)
       self.view.functions.push(index)
     }
     None => ()
@@ -948,7 +948,7 @@ fn WgslIrDerivedModuleBuilder::import_expression(
       offset,
       level,
       depth_ref,
-      _
+      _,
     ) => {
       self.import_child_expression(function, image, visiting_functions)
       self.import_child_expression(function, sampler, visiting_functions)

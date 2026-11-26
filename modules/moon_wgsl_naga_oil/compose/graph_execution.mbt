@@ -4,12 +4,12 @@ fn WgslComposeSession::record_graph_planned_request(
   importer_rel_path : String,
   request : WgslImportRequest,
 ) -> Unit {
-  self.graph_planned_requests.add(
+  self.graph_planned_requests.insert(
     wgsl_import_request_visit_key(importer_rel_path, request),
   )
   if !request.import_full_module {
     for item in request.requested_items {
-      self.graph_planned_requests.add(
+      self.graph_planned_requests.insert(
         wgsl_import_request_item_visit_key(importer_rel_path, request, item),
       )
     }
@@ -49,7 +49,7 @@ fn WgslComposeSession::record_graph_planned_full_module(
   rel_path : String,
   alias_name : String,
 ) -> Unit {
-  self.graph_planned_requests.add(
+  self.graph_planned_requests.insert(
     wgsl_full_module_visit_key(rel_path, alias_name),
   )
 }

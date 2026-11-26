@@ -83,7 +83,7 @@ fn validate_wgsl_module_namespace(
     if names.contains(name) {
       raise Parse("redefinition of `\{name}`")
     }
-    names.add(name)
+    names.insert(name)
   }
 }
 
@@ -97,7 +97,7 @@ fn validate_wgsl_unique_struct_member_names(
     if names.contains(name) {
       raise Parse("redefinition of `\{name}`")
     }
-    names.add(name)
+    names.insert(name)
   }
 }
 
@@ -114,7 +114,7 @@ fn validate_wgsl_unique_function_argument_names(
     if names.contains(name) {
       raise Parse("redefinition of `\{name}`")
     }
-    names.add(name)
+    names.insert(name)
   }
 }
 
@@ -186,7 +186,7 @@ fn WgslIrLowerer::record_referenced_names(
     identifiers,
   )
   for identifier in identifiers {
-    self.referenced_names.add(identifier.name())
+    self.referenced_names.insert(identifier.name())
   }
 }
 

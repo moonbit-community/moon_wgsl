@@ -538,7 +538,7 @@ fn WgslComposeBindingSet::push(
   if self.keys.contains(key) {
     return
   }
-  self.keys.add(key)
+  self.keys.insert(key)
   self.bindings.push(binding)
 }
 

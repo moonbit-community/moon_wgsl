@@ -91,7 +91,7 @@ fn WgslIrEmitter::emit_statement(
             if self.emitted_function_named_expressions.contains(handle.index()) {
               continue
             }
-            self.emitted_function_named_expressions.add(handle.index())
+            self.emitted_function_named_expressions.insert(handle.index())
             let ty = match
               self.type_inference().expression_type(Some(function), handle) {
               Some(value) => value
@@ -130,7 +130,7 @@ fn WgslIrEmitter::emit_statement(
             ) {
             continue
           }
-          self.emitted_function_materialized_expressions.add(handle.index())
+          self.emitted_function_materialized_expressions.insert(handle.index())
           let ty = match
             self.type_inference().expression_type(Some(function), handle) {
             Some(value) => value

@@ -533,7 +533,7 @@ fn wgsl_ir_collect_function_calls_from_expression_inner(
       offset,
       level,
       depth_ref,
-      _
+      _,
     ) => {
       wgsl_ir_collect_function_calls_from_expression(function, image, calls)
       wgsl_ir_collect_function_calls_from_expression(function, sampler, calls)

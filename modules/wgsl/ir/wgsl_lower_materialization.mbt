@@ -809,8 +809,8 @@ fn WgslIrLowerer::materialize_return_subexpressions(
         offset,
         level,
         depth_ref,
-        clamp_to_edge
-      )
+        clamp_to_edge,
+      ),
     ) => {
       let lowered_coordinate = self.materialize_nested_call_argument(
         function, scope, block, coordinate,

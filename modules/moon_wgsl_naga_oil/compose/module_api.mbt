@@ -39,10 +39,10 @@ pub fn Composer::add_composable_module(
       raise FailedToResolveImport(import_name)
     }
     let resolved_module_path = resolved_module.module_path()
-    all_imports.add(resolved_module_path)
+    all_imports.insert(resolved_module_path)
     if self.module_sets.get(resolved_module_path) is Some(imported_module) {
       for effective_def in imported_module.effective_defs {
-        effective_defs.add(effective_def)
+        effective_defs.insert(effective_def)
       }
       for entry in imported_module.shader_defs.iter() {
         let (def_name, def_value) = entry

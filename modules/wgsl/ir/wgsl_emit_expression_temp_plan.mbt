@@ -154,7 +154,7 @@ fn wgsl_ir_writer_function_body_local_declarations(
       wgsl_ir_writer_local_declaration_is_hoistable(
         function, elided_local_alias_targets, index,
       ) {
-      seen.add(index)
+      seen.insert(index)
       order.push(index)
     }
   }
@@ -177,7 +177,7 @@ fn wgsl_ir_writer_collect_body_local_declarations(
           wgsl_ir_writer_local_declaration_is_hoistable(
             function, elided_local_alias_targets, index,
           ) {
-          seen.add(index)
+          seen.insert(index)
           order.push(index)
         }
       }
@@ -239,7 +239,7 @@ fn wgsl_ir_writer_function_temporary_initializer_expression_indices(
   for local_var in function.local_variables.items {
     if local_var.generated_temporary {
       match local_var.init {
-        Some(init) => indices.add(init.index())
+        Some(init) => indices.insert(init.index())
         None => ()
       }
     }
@@ -831,7 +831,7 @@ fn wgsl_ir_function_materialized_expression_indices(
   for local_var in function.local_variables.items {
     if local_var.generated_temporary {
       match local_var.init {
-        Some(init) => indices.add(init.index())
+        Some(init) => indices.insert(init.index())
         None => ()
       }
     }
@@ -842,7 +842,7 @@ fn wgsl_ir_function_materialized_expression_indices(
   )
   for expr_index in 0..<function.expressions.items.length() {
     match function.expressions.items.get(expr_index) {
-      Some(CallResult(_)) => indices.add(expr_index)
+      Some(CallResult(_)) => indices.insert(expr_index)
       _ => ()
     }
   }
@@ -882,7 +882,7 @@ fn wgsl_ir_collect_statement_materialized_expression_indices(
         )
       }
       Call(_, _, Some(result)) | Atomic(_, _, _, _, Some(result)) =>
-        indices.add(result.index())
+        indices.insert(result.index())
       _ => ()
     }
   }

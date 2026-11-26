@@ -314,7 +314,7 @@ priv suberror YYObj__ast_WgslFunctionResult_ {
 ///|
 priv suberror YYObj__Array__ast_WgslTypeArgument___Int_ {
   YYObj__Array__ast_WgslTypeArgument___Int_(
-    (Array[@ast.WgslTypeArgument], Int32)
+    (Array[@ast.WgslTypeArgument], Int32),
   )
 }
 
@@ -331,7 +331,7 @@ priv suberror YYObj___ast_WgslExprRef___Int__ {
 ///|
 priv suberror YYObj___ast_WgslTypeRef____ast_WgslExprRef__ {
   YYObj___ast_WgslTypeRef____ast_WgslExprRef__(
-    (@ast.WgslTypeRef?, @ast.WgslExprRef?)
+    (@ast.WgslTypeRef?, @ast.WgslExprRef?),
   )
 }
 

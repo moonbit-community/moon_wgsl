@@ -119,7 +119,7 @@ fn wgsl_specialized_immediate_declaration(
   let values : Array[String] = []
   for struct_member in members {
     let member_name = struct_member.name().name()
-    member_names.add(member_name)
+    member_names.insert(member_name)
     let value = match specialization.field_values.get(member_name) {
       Some(value) => value
       None =>
@@ -190,7 +190,7 @@ pub fn specialize_wgsl_immediate_globals(
         global, struct_decl, specialization,
       ),
     })
-    matched.add(global_name)
+    matched.insert(global_name)
   }
   for entry in by_global.iter() {
     let (global_name, _) = entry

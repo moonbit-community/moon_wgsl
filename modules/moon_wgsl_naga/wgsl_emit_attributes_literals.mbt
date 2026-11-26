@@ -485,14 +485,10 @@ fn wgsl_ir_round_fixed_decimal_text(
   } else {
     0
   }
-  let carry = if next_digit >= 5 {
-    Int64::from_int(1)
-  } else {
-    Int64::from_int(0)
-  }
+  let carry = if next_digit >= 5 { 1L } else { 0L }
   let scaled = integer * scale + frac + carry
   let abs_text = wgsl_ir_scaled_fixed_decimal_text(scaled, precision)
-  if negative && scaled != Int64::from_int(0) {
+  if negative && scaled != 0L {
     Some("-\{abs_text}")
   } else {
     Some(abs_text)
@@ -512,7 +508,7 @@ fn wgsl_ir_find_ascii_char(text : String, code : Int32) -> Int32 {
 ///|
 fn wgsl_ir_parse_unsigned_decimal_int64(text : String) -> Int64? {
   if text.length() == 0 {
-    return Some(Int64::from_int(0))
+    return Some(0L)
   }
   let mut value : Int64 = 0
   for index in 0..<text.length() {
@@ -520,7 +516,7 @@ fn wgsl_ir_parse_unsigned_decimal_int64(text : String) -> Int64? {
     if code < 48 || code > 57 {
       return None
     }
-    value = value * 10 + Int64::from_int(code - 48)
+    value = value * 10 + (code - 48).to_int64()
   }
   Some(value)
 }
@@ -538,7 +534,7 @@ fn wgsl_ir_parse_fraction_prefix_int64(
       if code < 48 || code > 57 {
         return None
       }
-      value = value + Int64::from_int(code - 48)
+      value = value + (code - 48).to_int64()
     }
   }
   Some(value)

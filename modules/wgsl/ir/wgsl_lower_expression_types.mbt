@@ -581,7 +581,7 @@ fn WgslIrLowerer::global_expression_inner_references_override(
       offset,
       level,
       depth_ref,
-      _
+      _,
     ) =>
       self.global_expression_references_override(image) ||
       self.global_expression_references_override(sampler) ||
