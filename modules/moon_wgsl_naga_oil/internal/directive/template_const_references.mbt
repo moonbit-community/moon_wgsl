@@ -1,9 +1,9 @@
 ///|
 #derive(Debug)
-pub struct WgslTemplateConstReference {
-  priv name : String
-  priv start : Int32
-  priv end : Int32
+struct WgslTemplateConstReference {
+  name : String
+  start : Int32
+  end : Int32
 }
 
 ///|

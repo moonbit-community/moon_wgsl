@@ -28,32 +28,32 @@ priv struct WgslDeclarationGraph {
 }
 
 ///|
-pub struct WgslEmittedDeclaration {
-  priv name : String
-  priv is_type_declaration : Bool
-  priv generated_start : Int32
-  priv generated_end : Int32
+struct WgslEmittedDeclaration {
+  name : String
+  is_type_declaration : Bool
+  generated_start : Int32
+  generated_end : Int32
 }
 
 ///|
-pub struct WgslModuleItemOrigin {
-  priv name : String
-  priv kind : WgslSourceOriginKind
-  priv source_start : Int32
-  priv source_end : Int32
+struct WgslModuleItemOrigin {
+  name : String
+  kind : WgslSourceOriginKind
+  source_start : Int32
+  source_end : Int32
 }
 
 ///|
-pub struct WgslModuleItemExtraction {
-  priv source : String
-  priv origins : Array[WgslModuleItemOrigin]
-  priv references : Array[WgslReferencePath]
+struct WgslModuleItemExtraction {
+  source : String
+  origins : Array[WgslModuleItemOrigin]
+  references : Array[WgslReferencePath]
 }
 
 ///|
-pub struct WgslModuleItemExtractor {
-  priv source : String
-  priv graph : WgslDeclarationGraph
+struct WgslModuleItemExtractor {
+  source : String
+  graph : WgslDeclarationGraph
 }
 
 ///|

@@ -91,8 +91,8 @@ pub fn WgslError::message(self : WgslError) -> String {
 /// Each output operation observes a stable snapshot of the registered inputs
 /// and does not expose preprocessing, resolution, graph, IR, writer-plan, or
 /// parity stages.
-pub struct Composer {
-  priv inner : @compose.Composer
+struct Composer {
+  inner : @compose.Composer
 }
 
 ///|

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/moon_wgsl"
 
 import {
@@ -33,9 +33,7 @@ pub(all) suberror WgslError {
 pub fn WgslError::message(Self) -> String
 
 // Types and methods
-pub struct Composer {
-  // private fields
-}
+type Composer
 pub fn Composer::add_module(Self, @contract.ComposableModuleDescriptor) -> Unit raise WgslError
 pub fn Composer::clear_sources(Self) -> Unit
 pub fn Composer::compile_wesl(Self, String, @moon_wesl.CompileOptions) -> String raise WgslError

@@ -31,10 +31,10 @@ pub(all) enum WgslPreprocessorDirectiveKind {
 
 ///|
 #derive(Debug)
-pub struct WgslPreprocessorIdent {
-  priv name : String
-  priv start : Int32
-  priv end : Int32
+struct WgslPreprocessorIdent {
+  name : String
+  start : Int32
+  end : Int32
 }
 
 ///|
@@ -63,11 +63,11 @@ pub fn WgslPreprocessorIdent::end(self : WgslPreprocessorIdent) -> Int32 {
 
 ///|
 #derive(Debug)
-pub struct WgslPreprocessorDirectiveTail {
-  priv text : String
-  priv start : Int32
-  priv end : Int32
-  priv has_required_separator : Bool
+struct WgslPreprocessorDirectiveTail {
+  text : String
+  start : Int32
+  end : Int32
+  has_required_separator : Bool
 }
 
 ///|
@@ -82,12 +82,12 @@ fn WgslPreprocessorDirectiveTail::WgslPreprocessorDirectiveTail(
 
 ///|
 #derive(Debug)
-pub struct WgslPreprocessorDirective {
-  priv kind : WgslPreprocessorDirectiveKind
-  priv name : WgslPreprocessorIdent
-  priv tail : WgslPreprocessorDirectiveTail
-  priv start : Int32
-  priv end : Int32
+struct WgslPreprocessorDirective {
+  kind : WgslPreprocessorDirectiveKind
+  name : WgslPreprocessorIdent
+  tail : WgslPreprocessorDirectiveTail
+  start : Int32
+  end : Int32
 }
 
 ///|

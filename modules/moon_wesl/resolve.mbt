@@ -615,9 +615,9 @@ fn ResolverMount::route_path(
 }
 
 ///|
-pub struct Router {
-  priv mount_points : Array[(ModulePath, ResolverMount)]
-  priv mut fallback : (ModulePath, ResolverMount)?
+struct Router {
+  mount_points : Array[(ModulePath, ResolverMount)]
+  mut fallback : (ModulePath, ResolverMount)?
 }
 
 ///|

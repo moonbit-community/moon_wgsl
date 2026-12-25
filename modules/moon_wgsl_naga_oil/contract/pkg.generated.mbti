@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/moon_wgsl_naga_oil/contract"
 
 import {
@@ -115,9 +115,7 @@ pub fn ShaderDefValue::to_repr(Self) -> @debug.Repr
 pub fn ShaderDefValue::value_as_string(Self) -> String
 
 #derive(Eq, @debug.Debug)
-pub struct WgslComposeAliasSymbolIdentity {
-  // private fields
-}
+type WgslComposeAliasSymbolIdentity
 pub fn WgslComposeAliasSymbolIdentity::WgslComposeAliasSymbolIdentity(String, String, String) -> Self
 pub fn WgslComposeAliasSymbolIdentity::alias_name(Self) -> String
 pub fn WgslComposeAliasSymbolIdentity::equal(Self, Self) -> Bool
@@ -140,9 +138,7 @@ pub fn WgslComposeOptions::not_equal(Self, Self) -> Bool
 pub fn WgslComposeOptions::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub struct WgslComposeSymbolIdentity {
-  // private fields
-}
+type WgslComposeSymbolIdentity
 pub fn WgslComposeSymbolIdentity::WgslComposeSymbolIdentity(String, String) -> Self
 pub fn WgslComposeSymbolIdentity::equal(Self, Self) -> Bool
 pub fn WgslComposeSymbolIdentity::key(Self) -> String
@@ -232,9 +228,7 @@ pub fn WgslImportTarget::not_equal(Self, Self) -> Bool
 pub fn WgslImportTarget::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub struct WgslReferencePath {
-  // private fields
-}
+type WgslReferencePath
 pub fn WgslReferencePath::equal(Self, Self) -> Bool
 pub fn WgslReferencePath::from_segments(Array[String]) -> Self?
 pub fn WgslReferencePath::from_text(String) -> Self?
@@ -245,9 +239,7 @@ pub fn WgslReferencePath::text(Self) -> String
 pub fn WgslReferencePath::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub struct WgslResolvedImportModule {
-  // private fields
-}
+type WgslResolvedImportModule
 pub fn WgslResolvedImportModule::WgslResolvedImportModule(String, String) -> Self
 pub fn WgslResolvedImportModule::equal(Self, Self) -> Bool
 pub fn WgslResolvedImportModule::is_empty(Self) -> Bool

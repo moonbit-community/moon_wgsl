@@ -11,9 +11,9 @@ pub(all) enum WgslSourceDirectiveItemKind {
 
 ///|
 #derive(Debug)
-pub struct WgslSourceDirectiveItem {
-  priv kind : WgslSourceDirectiveItemKind
-  priv line : String
+struct WgslSourceDirectiveItem {
+  kind : WgslSourceDirectiveItemKind
+  line : String
 }
 
 ///|

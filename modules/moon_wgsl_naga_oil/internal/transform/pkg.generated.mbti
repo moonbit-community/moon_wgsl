@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/moon_wgsl_naga_oil/internal/transform"
 
 import {
@@ -54,39 +54,29 @@ pub suberror WgslVirtualOverrideError {
 }
 
 // Types and methods
-pub struct WgslEmittedDeclaration {
-  // private fields
-}
+type WgslEmittedDeclaration
 pub fn WgslEmittedDeclaration::generated_end(Self) -> Int32
 pub fn WgslEmittedDeclaration::generated_start(Self) -> Int32
 pub fn WgslEmittedDeclaration::is_type_declaration(Self) -> Bool
 pub fn WgslEmittedDeclaration::name(Self) -> String
 
-pub struct WgslModuleItemExtraction {
-  // private fields
-}
+type WgslModuleItemExtraction
 pub fn WgslModuleItemExtraction::declarations(Self) -> Array[WgslEmittedDeclaration]
 pub fn WgslModuleItemExtraction::origins(Self) -> Array[WgslModuleItemOrigin]
 pub fn WgslModuleItemExtraction::references(Self) -> Array[@contract.WgslReferencePath]
 pub fn WgslModuleItemExtraction::source(Self) -> String
 
-pub struct WgslModuleItemExtractor {
-  // private fields
-}
+type WgslModuleItemExtractor
 pub fn WgslModuleItemExtractor::extract(Self, Array[String]) -> WgslModuleItemExtraction
 pub fn WgslModuleItemExtractor::naga_dependency_pulled_item_origins(Self) -> Array[WgslModuleItemOrigin]
 
-pub struct WgslModuleItemOrigin {
-  // private fields
-}
+type WgslModuleItemOrigin
 pub fn WgslModuleItemOrigin::kind(Self) -> @contract.WgslSourceOriginKind
 pub fn WgslModuleItemOrigin::name(Self) -> String
 pub fn WgslModuleItemOrigin::source_end(Self) -> Int32
 pub fn WgslModuleItemOrigin::source_start(Self) -> Int32
 
-pub struct WgslReferenceRewritePlan {
-  // private fields
-}
+type WgslReferenceRewritePlan
 pub fn WgslReferenceRewritePlan::WgslReferenceRewritePlan() -> Self
 pub fn WgslReferenceRewritePlan::add_symbol_reference_binding(Self, @contract.WgslComposeSymbolIdentity, @contract.WgslReferencePath, String) -> Unit
 pub fn WgslReferenceRewritePlan::add_virtual_override_binding(Self, String, String, String) -> Unit

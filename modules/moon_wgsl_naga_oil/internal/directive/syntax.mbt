@@ -25,10 +25,10 @@ fn WgslShaderDefOperator::from_text(text : String) -> WgslShaderDefOperator {
 
 ///|
 #derive(Debug)
-pub struct WgslShaderDefComparison {
-  priv def : String
-  priv operator : WgslShaderDefOperator
-  priv value : String
+struct WgslShaderDefComparison {
+  def : String
+  operator : WgslShaderDefOperator
+  value : String
 }
 
 ///|

@@ -8,11 +8,11 @@ pub(all) enum WgslDirectiveKind {
 
 ///|
 #derive(Debug)
-pub struct WgslDirectiveTail {
-  priv text : String
-  priv start : Int32
-  priv end : Int32
-  priv has_required_separator : Bool
+struct WgslDirectiveTail {
+  text : String
+  start : Int32
+  end : Int32
+  has_required_separator : Bool
 }
 
 ///|
@@ -52,12 +52,12 @@ fn WgslDirectiveTail::end(self : WgslDirectiveTail) -> Int32 {
 
 ///|
 #derive(Debug)
-pub struct WgslDirective {
-  priv kind : WgslDirectiveKind
-  priv name : WgslIdent
-  priv tail : WgslDirectiveTail
-  priv start : Int32
-  priv end : Int32
+struct WgslDirective {
+  kind : WgslDirectiveKind
+  name : WgslIdent
+  tail : WgslDirectiveTail
+  start : Int32
+  end : Int32
 }
 
 ///|
@@ -133,10 +133,10 @@ pub(all) enum WgslGlobalDeclKind {
 
 ///|
 #derive(Debug)
-pub struct WgslIdent {
-  priv name : String
-  priv start : Int32
-  priv end : Int32
+struct WgslIdent {
+  name : String
+  start : Int32
+  end : Int32
 }
 
 ///|
@@ -311,11 +311,11 @@ pub(all) struct WgslNumericLiteral {
 
 ///|
 #derive(Debug)
-pub struct WgslExprToken {
-  priv kind : WgslExprTokenKind
-  priv text : String
-  priv start : Int32
-  priv end : Int32
+struct WgslExprToken {
+  kind : WgslExprTokenKind
+  text : String
+  start : Int32
+  end : Int32
 }
 
 ///|
@@ -379,10 +379,10 @@ pub(all) enum WgslExprNodeKind {
 
 ///|
 #derive(Debug)
-pub struct WgslExprNode {
-  priv kind : WgslExprNodeKind
-  priv start : Int32
-  priv end : Int32
+struct WgslExprNode {
+  kind : WgslExprNodeKind
+  start : Int32
+  end : Int32
 }
 
 ///|
@@ -411,12 +411,12 @@ pub fn WgslExprNode::end(self : WgslExprNode) -> Int32 {
 
 ///|
 #derive(Debug)
-pub struct WgslExprRef {
-  priv tokens : Array[WgslExprToken]
-  priv identifiers : Array[WgslIdent]
-  priv root : WgslExprNode?
-  priv start : Int32
-  priv end : Int32
+struct WgslExprRef {
+  tokens : Array[WgslExprToken]
+  identifiers : Array[WgslIdent]
+  root : WgslExprNode?
+  start : Int32
+  end : Int32
 }
 
 ///|
@@ -457,11 +457,11 @@ pub fn WgslExprRef::end(self : WgslExprRef) -> Int32 {
 
 ///|
 #derive(Debug)
-pub struct WgslAttribute {
-  priv name : WgslIdent
-  priv start : Int32
-  priv end : Int32
-  priv arguments_ref : WgslExprRef?
+struct WgslAttribute {
+  name : WgslIdent
+  start : Int32
+  end : Int32
+  arguments_ref : WgslExprRef?
 }
 
 ///|
@@ -504,11 +504,11 @@ pub(all) enum WgslTypeAtomKind {
 
 ///|
 #derive(Debug)
-pub struct WgslTypeAtom {
-  priv kind : WgslTypeAtomKind
-  priv text : String
-  priv start : Int32
-  priv end : Int32
+struct WgslTypeAtom {
+  kind : WgslTypeAtomKind
+  text : String
+  start : Int32
+  end : Int32
 }
 
 ///|
@@ -558,12 +558,12 @@ pub fn WgslTypeAtom::identifier(self : WgslTypeAtom) -> WgslIdent? {
 
 ///|
 #derive(Debug)
-pub struct WgslTypeRef {
-  priv atom : WgslTypeAtom
-  priv arguments : Array[WgslTypeRef]
-  priv template_arguments : Array[WgslTypeArgument]
-  priv start : Int32
-  priv end : Int32
+struct WgslTypeRef {
+  atom : WgslTypeAtom
+  arguments : Array[WgslTypeRef]
+  template_arguments : Array[WgslTypeArgument]
+  start : Int32
+  end : Int32
 }
 
 ///|
@@ -658,12 +658,12 @@ pub fn WgslTypeRef::end(self : WgslTypeRef) -> Int32 {
 
 ///|
 #derive(Debug)
-pub struct WgslFunctionArgument {
-  priv attributes : Array[WgslAttribute]
-  priv name : WgslIdent
-  priv start : Int32
-  priv end : Int32
-  priv ty_ref : WgslTypeRef?
+struct WgslFunctionArgument {
+  attributes : Array[WgslAttribute]
+  name : WgslIdent
+  start : Int32
+  end : Int32
+  ty_ref : WgslTypeRef?
 }
 
 ///|
@@ -708,11 +708,11 @@ pub fn WgslFunctionArgument::ty_ref(
 
 ///|
 #derive(Debug)
-pub struct WgslFunctionResult {
-  priv attributes : Array[WgslAttribute]
-  priv start : Int32
-  priv end : Int32
-  priv ty_ref : WgslTypeRef?
+struct WgslFunctionResult {
+  attributes : Array[WgslAttribute]
+  start : Int32
+  end : Int32
+  ty_ref : WgslTypeRef?
 }
 
 ///|
@@ -783,12 +783,12 @@ pub(all) enum WgslLocalDeclarationKind {
 
 ///|
 #derive(Debug)
-pub struct WgslLocalDeclaration {
-  priv kind : WgslLocalDeclarationKind
-  priv name : WgslIdent
-  priv template_list : Array[WgslTypeRef]
-  priv ty_ref : WgslTypeRef?
-  priv initializer_ref : WgslExprRef?
+struct WgslLocalDeclaration {
+  kind : WgslLocalDeclarationKind
+  name : WgslIdent
+  template_list : Array[WgslTypeRef]
+  ty_ref : WgslTypeRef?
+  initializer_ref : WgslExprRef?
 }
 
 ///|
@@ -857,9 +857,9 @@ pub(all) enum WgslStatementExpressionRole {
 
 ///|
 #derive(Debug)
-pub struct WgslStatementExpression {
-  priv role : WgslStatementExpressionRole
-  priv expression : WgslExprRef
+struct WgslStatementExpression {
+  role : WgslStatementExpressionRole
+  expression : WgslExprRef
 }
 
 ///|
@@ -926,16 +926,16 @@ pub(all) enum WgslStatementPayload {
 
 ///|
 #derive(Debug)
-pub struct WgslStatement {
-  priv kind : WgslStatementKind
-  priv attributes : Array[WgslAttribute]
-  priv payload : WgslStatementPayload
-  priv blocks : Array[WgslBlock]
-  priv local_bindings : Array[WgslLocalDeclaration]
-  priv exported_local_bindings : Array[WgslLocalDeclaration]
-  priv expression_refs : Array[WgslExprRef]
-  priv expressions : Array[WgslStatementExpression]
-  priv invalid_expression : Bool
+struct WgslStatement {
+  kind : WgslStatementKind
+  attributes : Array[WgslAttribute]
+  payload : WgslStatementPayload
+  blocks : Array[WgslBlock]
+  local_bindings : Array[WgslLocalDeclaration]
+  exported_local_bindings : Array[WgslLocalDeclaration]
+  expression_refs : Array[WgslExprRef]
+  expressions : Array[WgslStatementExpression]
+  invalid_expression : Bool
 }
 
 ///|
@@ -1018,10 +1018,10 @@ pub fn WgslStatement::has_invalid_expression(self : WgslStatement) -> Bool {
 
 ///|
 #derive(Debug)
-pub struct WgslBlock {
-  priv start : Int32
-  priv end : Int32
-  priv statements : Array[WgslStatement]
+struct WgslBlock {
+  start : Int32
+  end : Int32
+  statements : Array[WgslStatement]
 }
 
 ///|
@@ -1057,18 +1057,18 @@ pub(all) enum WgslFunctionQualifier {
 
 ///|
 #derive(Debug)
-pub struct WgslFunction {
-  priv attributes : Array[WgslAttribute]
-  priv qualifier : WgslFunctionQualifier?
-  priv qualifier_start : Int32?
-  priv qualifier_end : Int32?
-  priv fn_start : Int32
-  priv fn_end : Int32
-  priv name : WgslIdent
-  priv arguments : Array[WgslFunctionArgument]
-  priv result : WgslFunctionResult?
-  priv body_attributes : Array[WgslAttribute]
-  priv body : WgslBlock
+struct WgslFunction {
+  attributes : Array[WgslAttribute]
+  qualifier : WgslFunctionQualifier?
+  qualifier_start : Int32?
+  qualifier_end : Int32?
+  fn_start : Int32
+  fn_end : Int32
+  name : WgslIdent
+  arguments : Array[WgslFunctionArgument]
+  result : WgslFunctionResult?
+  body_attributes : Array[WgslAttribute]
+  body : WgslBlock
 }
 
 ///|
@@ -1161,12 +1161,12 @@ pub fn WgslFunction::body(self : WgslFunction) -> WgslBlock {
 
 ///|
 #derive(Debug)
-pub struct WgslStructMember {
-  priv attributes : Array[WgslAttribute]
-  priv name : WgslIdent
-  priv start : Int32
-  priv end : Int32
-  priv ty_ref : WgslTypeRef?
+struct WgslStructMember {
+  attributes : Array[WgslAttribute]
+  name : WgslIdent
+  start : Int32
+  end : Int32
+  ty_ref : WgslTypeRef?
 }
 
 ///|
@@ -1209,10 +1209,10 @@ pub fn WgslStructMember::ty_ref(self : WgslStructMember) -> WgslTypeRef? {
 
 ///|
 #derive(Debug)
-pub struct WgslStruct {
-  priv attributes : Array[WgslAttribute]
-  priv name : WgslIdent
-  priv members : Array[WgslStructMember]
+struct WgslStruct {
+  attributes : Array[WgslAttribute]
+  name : WgslIdent
+  members : Array[WgslStructMember]
 }
 
 ///|
@@ -1241,12 +1241,12 @@ pub fn WgslStruct::members(self : WgslStruct) -> Array[WgslStructMember] {
 
 ///|
 #derive(Debug)
-pub struct WgslGlobalVariable {
-  priv attributes : Array[WgslAttribute]
-  priv name : WgslIdent
-  priv template_list : Array[WgslTypeRef]
-  priv ty_ref : WgslTypeRef?
-  priv initializer_ref : WgslExprRef?
+struct WgslGlobalVariable {
+  attributes : Array[WgslAttribute]
+  name : WgslIdent
+  template_list : Array[WgslTypeRef]
+  ty_ref : WgslTypeRef?
+  initializer_ref : WgslExprRef?
 }
 
 ///|
@@ -1293,10 +1293,10 @@ pub fn WgslGlobalVariable::initializer_ref(
 
 ///|
 #derive(Debug)
-pub struct WgslConst {
-  priv name : WgslIdent
-  priv ty_ref : WgslTypeRef?
-  priv initializer_ref : WgslExprRef?
+struct WgslConst {
+  name : WgslIdent
+  ty_ref : WgslTypeRef?
+  initializer_ref : WgslExprRef?
 }
 
 ///|
@@ -1325,11 +1325,11 @@ pub fn WgslConst::initializer_ref(self : WgslConst) -> WgslExprRef? {
 
 ///|
 #derive(Debug)
-pub struct WgslOverride {
-  priv attributes : Array[WgslAttribute]
-  priv name : WgslIdent
-  priv ty_ref : WgslTypeRef?
-  priv initializer_ref : WgslExprRef?
+struct WgslOverride {
+  attributes : Array[WgslAttribute]
+  name : WgslIdent
+  ty_ref : WgslTypeRef?
+  initializer_ref : WgslExprRef?
 }
 
 ///|
@@ -1364,9 +1364,9 @@ pub fn WgslOverride::initializer_ref(self : WgslOverride) -> WgslExprRef? {
 
 ///|
 #derive(Debug)
-pub struct WgslTypeAlias {
-  priv name : WgslIdent
-  priv ty_ref : WgslTypeRef?
+struct WgslTypeAlias {
+  name : WgslIdent
+  ty_ref : WgslTypeRef?
 }
 
 ///|
@@ -1403,11 +1403,11 @@ pub(all) enum WgslGlobalDeclData {
 
 ///|
 #derive(Debug)
-pub struct WgslGlobalDecl {
-  priv kind : WgslGlobalDeclKind
-  priv data : WgslGlobalDeclData
-  priv start : Int32
-  priv end : Int32
+struct WgslGlobalDecl {
+  kind : WgslGlobalDeclKind
+  data : WgslGlobalDeclData
+  start : Int32
+  end : Int32
 }
 
 ///|
@@ -1460,8 +1460,8 @@ pub fn WgslGlobalDecl::end(self : WgslGlobalDecl) -> Int32 {
 
 ///|
 #derive(Debug)
-pub struct WgslTranslationUnit {
-  priv declarations : Array[WgslGlobalDecl]
+struct WgslTranslationUnit {
+  declarations : Array[WgslGlobalDecl]
 }
 
 ///|

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/wgsl/ir"
 
 import {
@@ -1368,17 +1368,13 @@ pub fn WgslIrReachability::contains_global_variable(Self, Int32) -> Bool
 pub fn WgslIrReachability::contains_override(Self, Int32) -> Bool
 pub fn WgslIrReachability::contains_type(Self, Int32) -> Bool
 
-pub struct WgslIrTypeInference {
-  // private fields
-}
+type WgslIrTypeInference
 pub fn WgslIrTypeInference::as_expression_result_type(Self, Handle?, ScalarKind, Int32) -> Handle?
 pub fn WgslIrTypeInference::atomic_pointer_scalar_type(Self, Function?, Handle) -> Scalar?
 pub fn WgslIrTypeInference::expression_type(Self, Function?, Handle) -> Handle?
 pub fn WgslIrTypeInference::from_module(Module) -> Self
 
-pub struct WgslIrTypeSpelling {
-  // private fields
-}
+type WgslIrTypeSpelling
 pub fn WgslIrTypeSpelling::address_space_template(Self, AddressSpace) -> String
 pub fn WgslIrTypeSpelling::compose_constructor_name_for_components(Self, Handle, Array[Handle], Function?) -> String raise WgslIrTypeSpellingError
 pub fn WgslIrTypeSpelling::expression_is_pointer(Self, Function?, Handle) -> Bool

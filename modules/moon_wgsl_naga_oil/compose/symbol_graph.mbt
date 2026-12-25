@@ -1,23 +1,23 @@
 ///|
 #derive(Eq, Debug)
-pub struct WgslComposeCanonicalFinalNameEntry {
-  priv identity : WgslComposeSymbolIdentity
-  priv final_name : String
+struct WgslComposeCanonicalFinalNameEntry {
+  identity : WgslComposeSymbolIdentity
+  final_name : String
 }
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslComposeAliasFinalNameEntry {
-  priv identity : WgslComposeAliasSymbolIdentity
-  priv final_name : String
+struct WgslComposeAliasFinalNameEntry {
+  identity : WgslComposeAliasSymbolIdentity
+  final_name : String
 }
 
 ///|
-pub struct WgslComposeFinalNameTable {
-  priv canonical : Map[String, String]
-  priv alias_scoped : Map[String, String]
-  priv canonical_entries : Array[WgslComposeCanonicalFinalNameEntry]
-  priv alias_entries : Array[WgslComposeAliasFinalNameEntry]
+struct WgslComposeFinalNameTable {
+  canonical : Map[String, String]
+  alias_scoped : Map[String, String]
+  canonical_entries : Array[WgslComposeCanonicalFinalNameEntry]
+  alias_entries : Array[WgslComposeAliasFinalNameEntry]
 }
 
 ///|
@@ -40,52 +40,52 @@ pub(all) enum WgslComposeDeclarationKind {
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslComposeImportEdge {
-  priv importer_rel_path : String
-  priv target_rel_path : String
-  priv module_path : String
-  priv alias_name : String
-  priv item_name : String
-  priv kind : WgslComposeImportEdgeKind
+struct WgslComposeImportEdge {
+  importer_rel_path : String
+  target_rel_path : String
+  module_path : String
+  alias_name : String
+  item_name : String
+  kind : WgslComposeImportEdgeKind
 }
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslComposeImportArenaSymbol {
-  priv kind : WgslComposeDeclarationKind
-  priv source_symbol_name : String
-  priv generated_symbol_name : String
-  priv source_decl_rank : Int32
-  priv source_order_rank : Int32
+struct WgslComposeImportArenaSymbol {
+  kind : WgslComposeDeclarationKind
+  source_symbol_name : String
+  generated_symbol_name : String
+  source_decl_rank : Int32
+  source_order_rank : Int32
 }
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslComposeImportArenaEvent {
-  priv sequence : Int32
-  priv importer_rel_path : String
-  priv target_rel_path : String
-  priv module_path : String
-  priv alias_name : String
-  priv item_names : Array[String]
-  priv kind : WgslComposeImportEdgeKind
-  priv generated_symbols : Array[WgslComposeImportArenaSymbol]
+struct WgslComposeImportArenaEvent {
+  sequence : Int32
+  importer_rel_path : String
+  target_rel_path : String
+  module_path : String
+  alias_name : String
+  item_names : Array[String]
+  kind : WgslComposeImportEdgeKind
+  generated_symbols : Array[WgslComposeImportArenaSymbol]
 }
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslComposeSymbolNode {
-  priv identity : WgslComposeSymbolIdentity
+struct WgslComposeSymbolNode {
+  identity : WgslComposeSymbolIdentity
 }
 
 ///|
-pub struct WgslComposeLinkGraph {
-  priv symbol_keys : @set.Set[String]
-  priv symbol_nodes : Array[WgslComposeSymbolNode]
-  priv import_edge_keys : @set.Set[String]
-  priv import_edges : Array[WgslComposeImportEdge]
-  priv import_arena_events : Array[WgslComposeImportArenaEvent]
-  priv reachable_symbol_keys : @set.Set[String]
+struct WgslComposeLinkGraph {
+  symbol_keys : @set.Set[String]
+  symbol_nodes : Array[WgslComposeSymbolNode]
+  import_edge_keys : @set.Set[String]
+  import_edges : Array[WgslComposeImportEdge]
+  import_arena_events : Array[WgslComposeImportArenaEvent]
+  reachable_symbol_keys : @set.Set[String]
 }
 
 ///|

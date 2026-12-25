@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/wgsl/ast"
 
 import {
@@ -11,9 +11,7 @@ import {
 
 // Types and methods
 #derive(@debug.Debug)
-pub struct WgslAttribute {
-  // private fields
-}
+type WgslAttribute
 pub fn WgslAttribute::WgslAttribute(WgslIdent, Int32, Int32, WgslExprRef?) -> Self
 pub fn WgslAttribute::arguments_ref(Self) -> WgslExprRef?
 pub fn WgslAttribute::end(Self) -> Int32
@@ -22,9 +20,7 @@ pub fn WgslAttribute::start(Self) -> Int32
 pub fn WgslAttribute::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslBlock {
-  // private fields
-}
+type WgslBlock
 pub fn WgslBlock::WgslBlock(Int32, Int32, Array[WgslStatement]) -> Self
 pub fn WgslBlock::end(Self) -> Int32
 pub fn WgslBlock::start(Self) -> Int32
@@ -40,9 +36,7 @@ pub fn WgslCaseSelector::expression(Self) -> WgslExprRef?
 pub fn WgslCaseSelector::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslConst {
-  // private fields
-}
+type WgslConst
 pub fn WgslConst::WgslConst(WgslIdent, WgslTypeRef?, WgslExprRef?) -> Self
 pub fn WgslConst::initializer_ref(Self) -> WgslExprRef?
 pub fn WgslConst::name(Self) -> WgslIdent
@@ -50,9 +44,7 @@ pub fn WgslConst::to_repr(Self) -> @debug.Repr
 pub fn WgslConst::ty_ref(Self) -> WgslTypeRef?
 
 #derive(@debug.Debug)
-pub struct WgslDirective {
-  // private fields
-}
+type WgslDirective
 pub fn WgslDirective::WgslDirective(WgslDirectiveKind, WgslIdent, WgslDirectiveTail, Int32, Int32) -> Self
 pub fn WgslDirective::end(Self) -> Int32
 pub fn WgslDirective::has_required_tail_separator(Self) -> Bool
@@ -76,16 +68,12 @@ pub fn WgslDirectiveKind::not_equal(Self, Self) -> Bool
 pub fn WgslDirectiveKind::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslDirectiveTail {
-  // private fields
-}
+type WgslDirectiveTail
 pub fn WgslDirectiveTail::WgslDirectiveTail(String, Int32, Int32, Bool) -> Self
 pub fn WgslDirectiveTail::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslExprNode {
-  // private fields
-}
+type WgslExprNode
 pub fn WgslExprNode::WgslExprNode(WgslExprNodeKind, Int32, Int32) -> Self
 pub fn WgslExprNode::end(Self) -> Int32
 pub fn WgslExprNode::kind(Self) -> WgslExprNodeKind
@@ -143,9 +131,7 @@ pub fn WgslExprOperator::text(Self) -> String
 pub fn WgslExprOperator::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslExprRef {
-  // private fields
-}
+type WgslExprRef
 pub fn WgslExprRef::WgslExprRef(Array[WgslExprToken], Array[WgslIdent], WgslExprNode?, Int32, Int32) -> Self
 pub fn WgslExprRef::end(Self) -> Int32
 pub fn WgslExprRef::identifiers(Self) -> Array[WgslIdent]
@@ -155,9 +141,7 @@ pub fn WgslExprRef::to_repr(Self) -> @debug.Repr
 pub fn WgslExprRef::tokens(Self) -> Array[WgslExprToken]
 
 #derive(@debug.Debug)
-pub struct WgslExprToken {
-  // private fields
-}
+type WgslExprToken
 pub fn WgslExprToken::WgslExprToken(WgslExprTokenKind, String, Int32, Int32) -> Self
 pub fn WgslExprToken::end(Self) -> Int32
 pub fn WgslExprToken::kind(Self) -> WgslExprTokenKind
@@ -178,9 +162,7 @@ pub(all) enum WgslExprTokenKind {
 pub fn WgslExprTokenKind::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslFunction {
-  // private fields
-}
+type WgslFunction
 pub fn WgslFunction::WgslFunction(Array[WgslAttribute], WgslFunctionQualifier?, Int32?, Int32?, Int32, Int32, WgslIdent, Array[WgslFunctionArgument], WgslFunctionResult?, Array[WgslAttribute], WgslBlock) -> Self
 pub fn WgslFunction::arguments(Self) -> Array[WgslFunctionArgument]
 pub fn WgslFunction::attributes(Self) -> Array[WgslAttribute]
@@ -196,9 +178,7 @@ pub fn WgslFunction::result(Self) -> WgslFunctionResult?
 pub fn WgslFunction::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslFunctionArgument {
-  // private fields
-}
+type WgslFunctionArgument
 pub fn WgslFunctionArgument::WgslFunctionArgument(Array[WgslAttribute], WgslIdent, Int32, Int32, WgslTypeRef?) -> Self
 pub fn WgslFunctionArgument::attributes(Self) -> Array[WgslAttribute]
 pub fn WgslFunctionArgument::end(Self) -> Int32
@@ -217,9 +197,7 @@ pub fn WgslFunctionQualifier::not_equal(Self, Self) -> Bool
 pub fn WgslFunctionQualifier::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslFunctionResult {
-  // private fields
-}
+type WgslFunctionResult
 pub fn WgslFunctionResult::WgslFunctionResult(Array[WgslAttribute], Int32, Int32, WgslTypeRef?) -> Self
 pub fn WgslFunctionResult::attributes(Self) -> Array[WgslAttribute]
 pub fn WgslFunctionResult::end(Self) -> Int32
@@ -228,9 +206,7 @@ pub fn WgslFunctionResult::to_repr(Self) -> @debug.Repr
 pub fn WgslFunctionResult::ty_ref(Self) -> WgslTypeRef?
 
 #derive(@debug.Debug)
-pub struct WgslGlobalDecl {
-  // private fields
-}
+type WgslGlobalDecl
 pub fn WgslGlobalDecl::WgslGlobalDecl(WgslGlobalDeclKind, WgslGlobalDeclData, Int32, Int32) -> Self
 pub fn WgslGlobalDecl::data(Self) -> WgslGlobalDeclData
 pub fn WgslGlobalDecl::end(Self) -> Int32
@@ -271,9 +247,7 @@ pub fn WgslGlobalDeclKind::not_equal(Self, Self) -> Bool
 pub fn WgslGlobalDeclKind::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslGlobalVariable {
-  // private fields
-}
+type WgslGlobalVariable
 pub fn WgslGlobalVariable::WgslGlobalVariable(Array[WgslAttribute], WgslIdent, Array[WgslTypeRef], WgslTypeRef?, WgslExprRef?) -> Self
 pub fn WgslGlobalVariable::attributes(Self) -> Array[WgslAttribute]
 pub fn WgslGlobalVariable::initializer_ref(Self) -> WgslExprRef?
@@ -283,9 +257,7 @@ pub fn WgslGlobalVariable::to_repr(Self) -> @debug.Repr
 pub fn WgslGlobalVariable::ty_ref(Self) -> WgslTypeRef?
 
 #derive(@debug.Debug)
-pub struct WgslIdent {
-  // private fields
-}
+type WgslIdent
 pub fn WgslIdent::WgslIdent(String, Int32, Int32) -> Self
 pub fn WgslIdent::end(Self) -> Int32
 pub fn WgslIdent::name(Self) -> String
@@ -293,9 +265,7 @@ pub fn WgslIdent::start(Self) -> Int32
 pub fn WgslIdent::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslLocalDeclaration {
-  // private fields
-}
+type WgslLocalDeclaration
 pub fn WgslLocalDeclaration::WgslLocalDeclaration(WgslLocalDeclarationKind, WgslIdent, Array[WgslTypeRef], WgslTypeRef?, WgslExprRef?) -> Self
 pub fn WgslLocalDeclaration::initializer_ref(Self) -> WgslExprRef?
 pub fn WgslLocalDeclaration::kind(Self) -> WgslLocalDeclarationKind
@@ -361,9 +331,7 @@ pub fn WgslNumericLiteralSuffix::not_equal(Self, Self) -> Bool
 pub fn WgslNumericLiteralSuffix::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslOverride {
-  // private fields
-}
+type WgslOverride
 pub fn WgslOverride::WgslOverride(Array[WgslAttribute], WgslIdent, WgslTypeRef?, WgslExprRef?) -> Self
 pub fn WgslOverride::attributes(Self) -> Array[WgslAttribute]
 pub fn WgslOverride::initializer_ref(Self) -> WgslExprRef?
@@ -372,9 +340,7 @@ pub fn WgslOverride::to_repr(Self) -> @debug.Repr
 pub fn WgslOverride::ty_ref(Self) -> WgslTypeRef?
 
 #derive(@debug.Debug)
-pub struct WgslStatement {
-  // private fields
-}
+type WgslStatement
 pub fn WgslStatement::WgslStatement(WgslStatementKind, Array[WgslAttribute], WgslStatementPayload, Array[WgslBlock], Array[WgslLocalDeclaration], Array[WgslLocalDeclaration], Array[WgslExprRef], Array[WgslStatementExpression], Bool) -> Self
 pub fn WgslStatement::attributes(Self) -> Array[WgslAttribute]
 pub fn WgslStatement::blocks(Self) -> Array[WgslBlock]
@@ -388,9 +354,7 @@ pub fn WgslStatement::payload(Self) -> WgslStatementPayload
 pub fn WgslStatement::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslStatementExpression {
-  // private fields
-}
+type WgslStatementExpression
 pub fn WgslStatementExpression::WgslStatementExpression(WgslStatementExpressionRole, WgslExprRef) -> Self
 pub fn WgslStatementExpression::expression(Self) -> WgslExprRef
 pub fn WgslStatementExpression::role(Self) -> WgslStatementExpressionRole
@@ -472,9 +436,7 @@ pub(all) enum WgslStatementPayload {
 pub fn WgslStatementPayload::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslStruct {
-  // private fields
-}
+type WgslStruct
 pub fn WgslStruct::WgslStruct(Array[WgslAttribute], WgslIdent, Array[WgslStructMember]) -> Self
 pub fn WgslStruct::attributes(Self) -> Array[WgslAttribute]
 pub fn WgslStruct::members(Self) -> Array[WgslStructMember]
@@ -482,9 +444,7 @@ pub fn WgslStruct::name(Self) -> WgslIdent
 pub fn WgslStruct::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslStructMember {
-  // private fields
-}
+type WgslStructMember
 pub fn WgslStructMember::WgslStructMember(Array[WgslAttribute], WgslIdent, Int32, Int32, WgslTypeRef?) -> Self
 pub fn WgslStructMember::attributes(Self) -> Array[WgslAttribute]
 pub fn WgslStructMember::end(Self) -> Int32
@@ -494,17 +454,13 @@ pub fn WgslStructMember::to_repr(Self) -> @debug.Repr
 pub fn WgslStructMember::ty_ref(Self) -> WgslTypeRef?
 
 #derive(@debug.Debug)
-pub struct WgslTranslationUnit {
-  // private fields
-}
+type WgslTranslationUnit
 pub fn WgslTranslationUnit::WgslTranslationUnit(Array[WgslGlobalDecl]) -> Self
 pub fn WgslTranslationUnit::declarations(Self) -> Array[WgslGlobalDecl]
 pub fn WgslTranslationUnit::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslTypeAlias {
-  // private fields
-}
+type WgslTypeAlias
 pub fn WgslTypeAlias::WgslTypeAlias(WgslIdent, WgslTypeRef?) -> Self
 pub fn WgslTypeAlias::name(Self) -> WgslIdent
 pub fn WgslTypeAlias::to_repr(Self) -> @debug.Repr
@@ -518,9 +474,7 @@ pub(all) enum WgslTypeArgument {
 pub fn WgslTypeArgument::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslTypeAtom {
-  // private fields
-}
+type WgslTypeAtom
 pub fn WgslTypeAtom::WgslTypeAtom(WgslTypeAtomKind, String, Int32, Int32) -> Self
 pub fn WgslTypeAtom::end(Self) -> Int32
 pub fn WgslTypeAtom::identifier(Self) -> WgslIdent?
@@ -539,9 +493,7 @@ pub fn WgslTypeAtomKind::not_equal(Self, Self) -> Bool
 pub fn WgslTypeAtomKind::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct WgslTypeRef {
-  // private fields
-}
+type WgslTypeRef
 pub fn WgslTypeRef::WgslTypeRef(WgslTypeAtom, Array[Self], Int32, Int32) -> Self
 pub fn WgslTypeRef::arguments(Self) -> Array[Self]
 pub fn WgslTypeRef::atom(Self) -> WgslTypeAtom

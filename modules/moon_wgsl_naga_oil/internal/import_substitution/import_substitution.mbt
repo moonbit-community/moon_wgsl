@@ -5,8 +5,8 @@ priv struct DeclaredImportBinding {
 }
 
 ///|
-pub struct WgslImportSubstitutionState {
-  priv declared_imports : Array[DeclaredImportBinding]
+struct WgslImportSubstitutionState {
+  declared_imports : Array[DeclaredImportBinding]
 }
 
 ///|

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/moon_wesl"
 
 import {
@@ -767,9 +767,7 @@ pub fn ResourceBinding::equal(Self, Self) -> Bool
 pub fn ResourceBinding::not_equal(Self, Self) -> Bool
 pub fn ResourceBinding::to_repr(Self) -> @debug.Repr
 
-pub struct Router {
-  // private fields
-}
+type Router
 pub fn Router::default() -> Self
 pub fn Router::display_name(Self, ModulePath) -> String?
 pub fn Router::mount_fallback_resolver(Self, VirtualResolver) -> Unit

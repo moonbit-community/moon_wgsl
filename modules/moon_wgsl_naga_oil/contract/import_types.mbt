@@ -27,9 +27,9 @@ pub(all) struct WgslImportTarget {
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslReferencePath {
-  priv segments : Array[String]
-  priv text : String
+struct WgslReferencePath {
+  segments : Array[String]
+  text : String
 }
 
 ///|
@@ -92,9 +92,9 @@ pub fn WgslReferencePath::matches(
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslResolvedImportModule {
-  priv module_path : String
-  priv rel_path : String
+struct WgslResolvedImportModule {
+  module_path : String
+  rel_path : String
 }
 
 ///|

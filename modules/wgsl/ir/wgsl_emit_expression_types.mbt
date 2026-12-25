@@ -2,8 +2,8 @@
 /// Semantic type queries shared by valid-WGSL and compatibility writers.
 ///
 /// The query owns no naming, ordering, formatting, or compatibility policy.
-pub struct WgslIrTypeInference {
-  priv shader_module : Module
+struct WgslIrTypeInference {
+  shader_module : Module
 }
 
 ///|
