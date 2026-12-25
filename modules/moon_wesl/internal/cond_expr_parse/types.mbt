@@ -74,7 +74,7 @@ fn cond_expr_lex(source : String) -> CondExprLexResult {
   let tokens : Array[(Token, Int32, Int32)] = []
   let mut index = 0
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 32 || code == 9 || code == 10 || code == 13 {
       index += 1
       continue
@@ -83,7 +83,7 @@ fn cond_expr_lex(source : String) -> CondExprLexResult {
       let start = index
       index += 1
       while index < source.length() &&
-            cond_expr_is_identifier_char(source.code_unit_at(index).to_int()) {
+            cond_expr_is_identifier_char(source[index].to_int()) {
         index += 1
       }
       let name = source[start:index].to_owned()
@@ -95,13 +95,11 @@ fn cond_expr_lex(source : String) -> CondExprLexResult {
         cond_expr_push_token(tokens, BANG, index, 1)
         index += 1
       }
-      38 if index + 1 < source.length() &&
-        source.code_unit_at(index + 1).to_int() == 38 => {
+      38 if index + 1 < source.length() && source[index + 1].to_int() == 38 => {
         cond_expr_push_token(tokens, AMP_AMP, index, 2)
         index += 2
       }
-      124 if index + 1 < source.length() &&
-        source.code_unit_at(index + 1).to_int() == 124 => {
+      124 if index + 1 < source.length() && source[index + 1].to_int() == 124 => {
         cond_expr_push_token(tokens, PIPE_PIPE, index, 2)
         index += 2
       }

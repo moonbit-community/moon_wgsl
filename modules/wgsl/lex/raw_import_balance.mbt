@@ -19,7 +19,7 @@ pub fn raw_import_brace_balance_next(
 ) -> Int32 {
   let mut next = open_count
   for i in 0..<line.length() {
-    let code = line.code_unit_at(i).to_int()
+    let code = line[i].to_int()
     if code == 123 {
       next = next + 1
     } else if code == 125 {

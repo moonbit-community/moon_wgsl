@@ -64,7 +64,7 @@ fn upstream_normalize_text(text : String) -> String {
   let parts : Array[String] = []
   let mut word_start : Int32? = None
   for i = 0; i < text.length(); i = i + 1 {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if upstream_is_whitespace(code) {
       match word_start {
         Some(begin) => {
@@ -103,25 +103,16 @@ fn upstream_canonicalize_mangle(text : String) -> String {
   let mut start = 0
   let mut i = 0
   while i < text.length() {
-    let current = text.code_unit_at(i).to_int()
-    let next = if i + 1 < text.length() {
-      text.code_unit_at(i + 1).to_int()
-    } else {
-      -1
-    }
-    let after = if i + 2 < text.length() {
-      text.code_unit_at(i + 2).to_int()
-    } else {
-      -1
-    }
+    let current = text[i].to_int()
+    let next = if i + 1 < text.length() { text[i + 1].to_int() } else { -1 }
+    let after = if i + 2 < text.length() { text[i + 2].to_int() } else { -1 }
     if current == 95 && next == 95 && upstream_is_digit(after) {
       if start < i {
         parts.push(text[start:i].to_owned())
       }
       parts.push("_")
       i = i + 2
-      while i < text.length() &&
-            upstream_is_digit(text.code_unit_at(i).to_int()) {
+      while i < text.length() && upstream_is_digit(text[i].to_int()) {
         i = i + 1
       }
       start = i
@@ -145,12 +136,12 @@ fn upstream_strip_trailing_commas(text : String) -> String {
   let parts : Array[String] = []
   let mut index = 0
   while index < text.length() {
-    let code = text.code_unit_at(index).to_int()
+    let code = text[index].to_int()
     let mut skip_comma = false
     if code == 44 {
       let mut lookahead = index + 1
       while lookahead < text.length() {
-        let next_code = text.code_unit_at(lookahead).to_int()
+        let next_code = text[lookahead].to_int()
         if !upstream_is_whitespace(next_code) {
           if next_code == 125 || next_code == 41 || next_code == 93 {
             skip_comma = true

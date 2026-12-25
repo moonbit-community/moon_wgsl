@@ -63,8 +63,7 @@ pub fn WgslShaderDefComparison::value_text(
 
 ///|
 pub fn wgsl_text_starts_with_tokenized_space(text : String) -> Bool {
-  text.length() > 0 &&
-  wgsl_regex_whitespace_code_point(text.code_unit_at(0).to_int())
+  text.length() > 0 && wgsl_regex_whitespace_code_point(text[0].to_int())
 }
 
 ///|
@@ -104,7 +103,7 @@ pub fn wgsl_required_space_word_tail(
   guard keyword.length() < trimmed.length() else { return None }
   guard directive_has_ascii_keyword_at(trimmed, 0, keyword) else { return None }
   let space_pos = keyword.length()
-  let code = trimmed.code_unit_at(space_pos).to_int()
+  let code = trimmed[space_pos].to_int()
   guard wgsl_regex_whitespace_code_point(code) else { return None }
   let tail_start = wgsl_regex_skip_whitespace(trimmed, space_pos)
   Some(
@@ -119,7 +118,7 @@ pub fn parse_wgsl_shader_def_comparison(
   let text = trim_trailing_semicolons(expression)
   let mut i = 0
   while i < text.length() {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if wgsl_regex_whitespace_code_point(code) {
       i = i + 1
       continue
@@ -135,7 +134,7 @@ pub fn parse_wgsl_shader_def_comparison(
   guard i > def_start else { return None }
   let def = text[def_start:i].to_owned()
   while i < text.length() {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if wgsl_regex_whitespace_code_point(code) {
       i = i + 1
       continue
@@ -144,7 +143,7 @@ pub fn parse_wgsl_shader_def_comparison(
   }
   let operator_start = i
   while i < text.length() {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if code == 61 || code == 33 || code == 60 || code == 62 {
       i = i + 1
       continue
@@ -153,7 +152,7 @@ pub fn parse_wgsl_shader_def_comparison(
   }
   let operator = text[operator_start:i].to_owned()
   while i < text.length() {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if wgsl_regex_whitespace_code_point(code) {
       i = i + 1
       continue
@@ -162,7 +161,7 @@ pub fn parse_wgsl_shader_def_comparison(
   }
   let value_start = i
   while i < text.length() {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if code == 45 {
       i = i + 1
       continue

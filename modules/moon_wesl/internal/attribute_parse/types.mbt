@@ -65,7 +65,7 @@ fn attribute_parse_is_identifier_char(code : Int32) -> Bool {
 ///|
 fn attribute_parse_skip_line_comment(source : String, index : Int32) -> Int32 {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() != 10 {
+  while cursor < source.length() && source[cursor].to_int() != 10 {
     cursor += 1
   }
   cursor
@@ -81,8 +81,8 @@ fn attribute_parse_skip_block_comment(
   let mut current_line = line
   let mut depth = 1
   while cursor + 1 < source.length() {
-    let current = source.code_unit_at(cursor).to_int()
-    let next = source.code_unit_at(cursor + 1).to_int()
+    let current = source[cursor].to_int()
+    let next = source[cursor + 1].to_int()
     if current == 10 {
       current_line += 1
       cursor += 1
@@ -117,14 +117,14 @@ fn attribute_parse_read_arguments(
   let mut current_line = line
   let mut depth = 1
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 10 {
       current_line += 1
       cursor += 1
       continue
     }
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = attribute_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -168,7 +168,7 @@ fn attribute_parse_lex(source : String) -> AttributeLexResult {
   let mut line = 1
   let mut consumed_offset = 0
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 32 || code == 9 || code == 13 {
       index += 1
       continue
@@ -179,7 +179,7 @@ fn attribute_parse_lex(source : String) -> AttributeLexResult {
       continue
     }
     if code == 47 && index + 1 < source.length() {
-      let next = source.code_unit_at(index + 1).to_int()
+      let next = source[index + 1].to_int()
       if next == 47 {
         index = attribute_parse_skip_line_comment(source, index + 2)
         continue
@@ -205,21 +205,19 @@ fn attribute_parse_lex(source : String) -> AttributeLexResult {
     let start_line = line
     index += 1
     if index >= source.length() ||
-      !attribute_parse_is_identifier_start(source.code_unit_at(index).to_int()) {
+      !attribute_parse_is_identifier_start(source[index].to_int()) {
       return LexFailed({ offset: index, incomplete: index >= source.length(), })
     }
     let name_start = index
     index += 1
     while index < source.length() &&
-          attribute_parse_is_identifier_char(
-            source.code_unit_at(index).to_int(),
-          ) {
+          attribute_parse_is_identifier_char(source[index].to_int()) {
       index += 1
     }
     let name = source[name_start:index].to_owned()
     let mut arguments : String? = None
     let mut end_line = line
-    if index < source.length() && source.code_unit_at(index).to_int() == 40 {
+    if index < source.length() && source[index].to_int() == 40 {
       let (args, end_, args_end_line, closed) = attribute_parse_read_arguments(
         source,
         index + 1,

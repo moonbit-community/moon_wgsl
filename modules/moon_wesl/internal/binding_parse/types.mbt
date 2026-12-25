@@ -68,7 +68,7 @@ fn binding_parse_is_identifier_char(code : Int32) -> Bool {
 ///|
 fn binding_parse_skip_line_comment(source : String, index : Int32) -> Int32 {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() != 10 {
+  while cursor < source.length() && source[cursor].to_int() != 10 {
     cursor += 1
   }
   cursor
@@ -82,8 +82,8 @@ fn binding_parse_skip_block_comment(
   let mut cursor = index
   let mut depth = 1
   while cursor + 1 < source.length() {
-    let current = source.code_unit_at(cursor).to_int()
-    let next = source.code_unit_at(cursor + 1).to_int()
+    let current = source[cursor].to_int()
+    let next = source[cursor + 1].to_int()
     if current == 47 && next == 42 {
       depth += 1
       cursor += 2
@@ -106,13 +106,13 @@ fn binding_parse_skip_block_comment(
 fn binding_parse_skip_layout(source : String, index : Int32) -> (Int32, Bool) {
   let mut cursor = index
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 32 || code == 9 || code == 10 || code == 13 {
       cursor += 1
       continue
     }
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = binding_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -144,9 +144,9 @@ fn binding_parse_skip_balanced(
   let mut cursor = index
   let mut depth = 1
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = binding_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -182,13 +182,13 @@ fn binding_parse_skip_attributes(
   index : Int32,
 ) -> (Int32, Bool) {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() == 64 {
+  while cursor < source.length() && source[cursor].to_int() == 64 {
     cursor += 1
     while cursor < source.length() &&
-          binding_parse_is_identifier_char(source.code_unit_at(cursor).to_int()) {
+          binding_parse_is_identifier_char(source[cursor].to_int()) {
       cursor += 1
     }
-    if cursor < source.length() && source.code_unit_at(cursor).to_int() == 40 {
+    if cursor < source.length() && source[cursor].to_int() == 40 {
       let (end_, closed) = binding_parse_skip_balanced(
         source,
         cursor + 1,
@@ -212,13 +212,13 @@ fn binding_parse_skip_attributes(
 ///|
 fn binding_parse_read_ident(source : String, index : Int32) -> (String, Int32)? {
   if index >= source.length() ||
-    !binding_parse_is_identifier_start(source.code_unit_at(index).to_int()) {
+    !binding_parse_is_identifier_start(source[index].to_int()) {
     return None
   }
   let start = index
   let mut cursor = index + 1
   while cursor < source.length() &&
-        binding_parse_is_identifier_char(source.code_unit_at(cursor).to_int()) {
+        binding_parse_is_identifier_char(source[cursor].to_int()) {
     cursor += 1
   }
   Some((source[start:cursor].to_owned(), cursor))
@@ -274,9 +274,9 @@ fn binding_parse_segment_end(
   let mut bracket_depth = 0
   let mut brace_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = binding_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -294,7 +294,7 @@ fn binding_parse_segment_end(
       }
     }
     let next_code = if cursor + 1 < source.length() {
-      source.code_unit_at(cursor + 1).to_int()
+      source[cursor + 1].to_int()
     } else {
       -1
     }
@@ -371,7 +371,7 @@ fn binding_parse_lex(source : String) -> BindingLexResult {
   index = after_keyword_layout
   if tokens[0].0 is VAR &&
     index < source.length() &&
-    source.code_unit_at(index).to_int() == 60 {
+    source[index].to_int() == 60 {
     let (template, end_, ok) = binding_parse_read_template(source, index)
     if !ok {
       return LexFailed({ offset: index, incomplete: true, })
@@ -396,7 +396,7 @@ fn binding_parse_lex(source : String) -> BindingLexResult {
   }
   index = after_name_layout
   if tokens[0].0 is ALIAS {
-    if index >= source.length() || source.code_unit_at(index).to_int() != 61 {
+    if index >= source.length() || source[index].to_int() != 61 {
       return LexFailed({ offset: index, incomplete: index >= source.length(), })
     }
     binding_parse_push(tokens, EQ, index, index + 1)
@@ -413,7 +413,7 @@ fn binding_parse_lex(source : String) -> BindingLexResult {
     binding_parse_push(tokens, TYPE_TEXT(target), index + 1, target_end)
     index = target_end
   } else {
-    if index < source.length() && source.code_unit_at(index).to_int() == 58 {
+    if index < source.length() && source[index].to_int() == 58 {
       binding_parse_push(tokens, COLON, index, index + 1)
       let (type_text, type_end, ok) = binding_parse_segment_end(
         source,
@@ -433,7 +433,7 @@ fn binding_parse_lex(source : String) -> BindingLexResult {
       }
       index = after_type
     }
-    if index < source.length() && source.code_unit_at(index).to_int() == 61 {
+    if index < source.length() && source[index].to_int() == 61 {
       binding_parse_push(tokens, EQ, index, index + 1)
       let (initializer, init_end, ok) = binding_parse_segment_end(
         source,
@@ -454,7 +454,7 @@ fn binding_parse_lex(source : String) -> BindingLexResult {
     return LexFailed({ offset: index, incomplete: true, })
   }
   index = after_tail
-  if index < source.length() && source.code_unit_at(index).to_int() == 59 {
+  if index < source.length() && source[index].to_int() == 59 {
     binding_parse_push(tokens, SEMI, index, index + 1)
   }
   Lexed(tokens)

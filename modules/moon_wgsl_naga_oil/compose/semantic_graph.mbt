@@ -185,7 +185,7 @@ fn wgsl_naga_oil_import_use_code_point_at(
 ) -> (Int32, Int32) {
   match wgsl_code_point_at(source, index) {
     Some(point) => point
-    None => (source.code_unit_at(index).to_int(), 1)
+    None => (source[index].to_int(), 1)
   }
 }
 
@@ -196,7 +196,7 @@ fn wgsl_naga_oil_import_use_skip_line_comment(
 ) -> Int32 {
   let mut index = start + 2
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 10 || code == 13 {
       return index
     }
@@ -214,8 +214,8 @@ fn wgsl_naga_oil_import_use_skip_block_comment(
   let mut index = start + 2
   while index < source.length() && depth > 0 {
     if index + 1 < source.length() {
-      let code = source.code_unit_at(index).to_int()
-      let next = source.code_unit_at(index + 1).to_int()
+      let code = source[index].to_int()
+      let next = source[index + 1].to_int()
       if code == 47 && next == 42 {
         depth = depth + 1
         index = index + 2
@@ -263,7 +263,7 @@ fn wgsl_naga_oil_import_use_identifier_end(
     }
     if code == 58 &&
       index + 1 < source.length() &&
-      source.code_unit_at(index + 1).to_int() == 58 {
+      source[index + 1].to_int() == 58 {
       index = index + 2
       continue
     }
@@ -280,11 +280,11 @@ fn wgsl_naga_oil_import_use_reference_text_is_valid(raw : String) -> Bool {
   let mut segment_has_text = false
   let mut index = 0
   while index < raw.length() {
-    let code = raw.code_unit_at(index).to_int()
+    let code = raw[index].to_int()
     if code == 58 {
       if !segment_has_text ||
         index + 1 >= raw.length() ||
-        raw.code_unit_at(index + 1).to_int() != 58 {
+        raw[index + 1].to_int() != 58 {
         return false
       }
       index = index + 2
@@ -325,7 +325,7 @@ fn collect_wgsl_naga_oil_import_use_identifier_nodes(
       continue
     }
     if code == 47 && index + 1 < source.length() {
-      let next = source.code_unit_at(index + 1).to_int()
+      let next = source[index + 1].to_int()
       if next == 47 {
         in_substitution_position = true
         index = wgsl_naga_oil_import_use_skip_line_comment(source, index)

@@ -39,7 +39,7 @@ pub fn EscapeMangler::default() -> EscapeMangler {
 fn escape_mangler_count_char(text : String, ch : Int32) -> Int32 {
   let mut count = 0
   for i in 0..<text.length() {
-    if text.code_unit_at(i).to_int() == ch {
+    if text[i].to_int() == ch {
       count = count + 1
     }
   }
@@ -69,7 +69,7 @@ fn escape_mangler_component(comp : String) -> String {
 fn escape_mangler_parse_count(text : String) -> (Int32, String)? {
   let mut digits = 0
   while digits < text.length() {
-    let code = text.code_unit_at(digits).to_int()
+    let code = text[digits].to_int()
     if code < 48 || code > 57 {
       break
     }
@@ -212,7 +212,7 @@ fn hash_mangler_hash(path : ModulePath, item : String) -> UInt32 {
   let mut hash = 2166136261U
   let text = path.to_string() + "::" + item
   for index in 0..<text.length() {
-    hash = hash ^ text.code_unit_at(index).to_uint()
+    hash = hash ^ text[index].to_uint()
     hash = hash * 16777619U
   }
   hash
@@ -245,7 +245,7 @@ fn unicode_mangler_uncomponent(text : String) -> String {
 fn unicode_mangler_last_separator(text : String) -> Int32 {
   let mut last = -1
   for index in 0..<text.length() {
-    if text.code_unit_at(index).to_int() == 95 {
+    if text[index].to_int() == 95 {
       last = index
     }
   }

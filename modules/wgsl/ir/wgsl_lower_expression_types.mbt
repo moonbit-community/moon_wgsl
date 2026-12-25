@@ -475,7 +475,7 @@ fn wgsl_ir_swizzle_components(name : String) -> Array[SwizzleComponent]? {
   }
   let components : Array[SwizzleComponent] = []
   for i in 0..<name.length() {
-    match name.code_unit_at(i).to_int() {
+    match name[i].to_int() {
       120 | 114 => components.push(X)
       121 | 103 => components.push(Y)
       122 | 98 => components.push(Z)

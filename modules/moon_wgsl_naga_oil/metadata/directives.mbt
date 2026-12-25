@@ -60,7 +60,7 @@ fn split_define_name_and_value(text : String) -> (String, String) {
   }
   let name = trimmed[0:i].to_owned()
   while i < trimmed.length() {
-    if wgsl_regex_whitespace_code_point(trimmed.code_unit_at(i).to_int()) {
+    if wgsl_regex_whitespace_code_point(trimmed[i].to_int()) {
       i = i + 1
       continue
     }
@@ -68,7 +68,7 @@ fn split_define_name_and_value(text : String) -> (String, String) {
   }
   let value_start = i
   while i < trimmed.length() {
-    let code = trimmed.code_unit_at(i).to_int()
+    let code = trimmed[i].to_int()
     if code == 45 {
       i = i + 1
       continue

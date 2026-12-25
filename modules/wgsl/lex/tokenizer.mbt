@@ -165,7 +165,7 @@ fn tokenizer_whitespace(code : Int32, wgsl_blankspace : Bool) -> Bool {
 fn tokenizer_code_point_at(src : String, index : Int32) -> (Int32, Int32) {
   match wgsl_code_point_at(src, index) {
     Some(point) => point
-    None => (src.code_unit_at(index).to_int(), 1)
+    None => (src[index].to_int(), 1)
   }
 }
 
@@ -226,7 +226,7 @@ fn tokenizer_number_continue(
     return true
   }
   if (code == 43 || code == 45) && index > 0 {
-    let previous = src.code_unit_at(index - 1).to_int()
+    let previous = src[index - 1].to_int()
     return previous == 69 ||
       previous == 80 ||
       previous == 101 ||
@@ -288,7 +288,7 @@ fn tokenize_with(
       }
       if code == 58 && // ':'
         i + 1 < src.length() &&
-        src.code_unit_at(i + 1).to_int() == 58 {
+        src[i + 1].to_int() == 58 {
         i = i + 2
         continue
       }
@@ -356,7 +356,7 @@ fn tokenize_with(
     }
 
     if i + 1 < src.length() {
-      let rhs = src.code_unit_at(i + 1).to_int()
+      let rhs = src[i + 1].to_int()
       match tokenizer_operator_pair_text(code, rhs) {
         Some(text) => {
           tokens.push(WgslToken::new_operator(text, i))

@@ -99,7 +99,7 @@ fn wgsl_metadata_has_word_at(
 ) -> Bool {
   guard start + word.length() <= line.length() else { return false }
   for i in 0..<word.length() {
-    if line.code_unit_at(start + i).to_int() != word.code_unit_at(i).to_int() {
+    if line[start + i].to_int() != word[i].to_int() {
       return false
     }
   }
@@ -110,8 +110,7 @@ fn wgsl_metadata_has_word_at(
 ///|
 fn wgsl_metadata_line_may_define_shader_def(line : String) -> Bool {
   let hash_start = wgsl_metadata_skip_whitespace(line, 0)
-  guard hash_start < line.length() &&
-    line.code_unit_at(hash_start).to_int() == 35 else {
+  guard hash_start < line.length() && line[hash_start].to_int() == 35 else {
     return false
   }
   let name_start = wgsl_metadata_skip_whitespace(line, hash_start + 1)

@@ -179,7 +179,7 @@ fn wgsl_directive_line_trim_ascii_space_end(
 ) -> Int32 {
   let mut end = text.length()
   while end > start {
-    let code = text.code_unit_at(end - 1).to_int()
+    let code = text[end - 1].to_int()
     if wgsl_regex_whitespace_code_point(code) {
       end = end - 1
       continue
@@ -213,16 +213,13 @@ pub fn parse_wgsl_directive_line_at(
   source_start : Int32,
 ) -> WgslPreprocessorDirective? {
   let hash_start = wgsl_regex_skip_whitespace(line, 0)
-  guard hash_start < line.length() &&
-    line.code_unit_at(hash_start).to_int() == 35 else {
+  guard hash_start < line.length() && line[hash_start].to_int() == 35 else {
     return None
   }
   let body_start = wgsl_regex_skip_whitespace(line, hash_start + 1)
   let mut name_end = body_start
   while name_end < line.length() &&
-        wgsl_directive_identifier_code_unit(
-          line.code_unit_at(name_end).to_int(),
-        ) {
+        wgsl_directive_identifier_code_unit(line[name_end].to_int()) {
     name_end = name_end + 1
   }
   guard name_end > body_start else { return None }

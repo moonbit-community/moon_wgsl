@@ -349,7 +349,7 @@ fn wgsl_ir_scientific_decimal_text(text : String) -> String? {
 ///|
 fn wgsl_ir_find_scientific_exponent_index(text : String) -> Int32 {
   for index in 0..<text.length() {
-    let code = text.code_unit_at(index).to_int()
+    let code = text[index].to_int()
     if code == 101 || code == 69 {
       return index
     }
@@ -361,7 +361,7 @@ fn wgsl_ir_find_scientific_exponent_index(text : String) -> Int32 {
 fn wgsl_ir_decimal_digits_without_dot(text : String) -> String {
   let out = StringBuilder()
   for index in 0..<text.length() {
-    let code = text.code_unit_at(index).to_int()
+    let code = text[index].to_int()
     if code >= 48 && code <= 57 {
       out.write_string(text[index:index + 1].to_owned())
     }
@@ -386,7 +386,7 @@ fn wgsl_ir_round_decimal_integer_to_significant_digits(
   guard keep > 0 && keep <= digits.length() else { return None }
   let prefix = digits[0:keep].to_owned()
   let next_digit = if keep < digits.length() {
-    let code = digits.code_unit_at(keep).to_int()
+    let code = digits[keep].to_int()
     if code < 48 || code > 57 {
       return None
     }
@@ -411,7 +411,7 @@ fn wgsl_ir_round_decimal_integer_to_significant_digits(
 fn wgsl_ir_increment_decimal_digit_string(text : String) -> String {
   let digits : Array[Int32] = []
   for index in 0..<text.length() {
-    digits.push(text.code_unit_at(index).to_int())
+    digits.push(text[index].to_int())
   }
   let mut index = digits.length() - 1
   let mut carry = true
@@ -464,7 +464,7 @@ fn wgsl_ir_round_fixed_decimal_text(
     None => return None
   }
   let next_digit = if precision < frac_part.length() {
-    let code = frac_part.code_unit_at(precision).to_int()
+    let code = frac_part[precision].to_int()
     if code < 48 || code > 57 {
       return None
     }
@@ -485,7 +485,7 @@ fn wgsl_ir_round_fixed_decimal_text(
 ///|
 fn wgsl_ir_find_ascii_char(text : String, code : Int32) -> Int32 {
   for index in 0..<text.length() {
-    if text.code_unit_at(index).to_int() == code {
+    if text[index].to_int() == code {
       return index
     }
   }
@@ -499,7 +499,7 @@ fn wgsl_ir_parse_unsigned_decimal_int64(text : String) -> Int64? {
   }
   let mut value : Int64 = 0
   for index in 0..<text.length() {
-    let code = text.code_unit_at(index).to_int()
+    let code = text[index].to_int()
     if code < 48 || code > 57 {
       return None
     }
@@ -517,7 +517,7 @@ fn wgsl_ir_parse_fraction_prefix_int64(
   for index in 0..<precision {
     value = value * 10
     if index < text.length() {
-      let code = text.code_unit_at(index).to_int()
+      let code = text[index].to_int()
       if code < 48 || code > 57 {
         return None
       }

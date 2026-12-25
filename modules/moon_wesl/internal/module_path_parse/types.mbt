@@ -101,10 +101,10 @@ fn module_path_parse_lex(source : String) -> ModulePathLexResult {
     if expect_segment {
       let start = index
       while index < text.length() {
-        let code = text.code_unit_at(index).to_int()
+        let code = text[index].to_int()
         if code == 58 &&
           index + 1 < text.length() &&
-          text.code_unit_at(index + 1).to_int() == 58 {
+          text[index + 1].to_int() == 58 {
           break
         }
         index += 1
@@ -118,8 +118,8 @@ fn module_path_parse_lex(source : String) -> ModulePathLexResult {
       continue
     }
     if index + 1 < text.length() &&
-      text.code_unit_at(index).to_int() == 58 &&
-      text.code_unit_at(index + 1).to_int() == 58 {
+      text[index].to_int() == 58 &&
+      text[index + 1].to_int() == 58 {
       tokens.push((DOUBLE_COLON, index, index + 2))
       index += 2
       expect_segment = true

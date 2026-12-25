@@ -28,7 +28,7 @@ pub fn normalize_shader_rel_path(rel : String) -> String {
   let mut text = rel.trim().to_owned()
   let n = text.length()
   let mut i = 0
-  while i < n && text.code_unit_at(i).to_int() == 47 { // '/'
+  while i < n && text[i].to_int() == 47 { // '/'
     i = i + 1
   }
   if i != 0 {
@@ -81,8 +81,8 @@ fn shader_parent_rel_path(rel_path : String) -> String {
 fn unquote_wgsl_import_path(import_path : String) -> String? {
   let trimmed = import_path.trim().to_owned()
   if trimmed.length() >= 2 &&
-    trimmed.code_unit_at(0).to_int() == 34 &&
-    trimmed.code_unit_at(trimmed.length() - 1).to_int() == 34 {
+    trimmed[0].to_int() == 34 &&
+    trimmed[trimmed.length() - 1].to_int() == 34 {
     return Some(trimmed[1:trimmed.length() - 1].to_owned())
   }
   None

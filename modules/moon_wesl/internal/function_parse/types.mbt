@@ -66,7 +66,7 @@ fn function_parse_is_identifier_char(code : Int32) -> Bool {
 ///|
 fn function_parse_skip_line_comment(source : String, index : Int32) -> Int32 {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() != 10 {
+  while cursor < source.length() && source[cursor].to_int() != 10 {
     cursor += 1
   }
   cursor
@@ -80,8 +80,8 @@ fn function_parse_skip_block_comment(
   let mut cursor = index
   let mut depth = 1
   while cursor + 1 < source.length() {
-    let current = source.code_unit_at(cursor).to_int()
-    let next = source.code_unit_at(cursor + 1).to_int()
+    let current = source[cursor].to_int()
+    let next = source[cursor + 1].to_int()
     if current == 47 && next == 42 {
       depth += 1
       cursor += 2
@@ -104,13 +104,13 @@ fn function_parse_skip_block_comment(
 fn function_parse_skip_layout(source : String, index : Int32) -> (Int32, Bool) {
   let mut cursor = index
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 32 || code == 9 || code == 10 || code == 13 {
       cursor += 1
       continue
     }
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = function_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -142,9 +142,9 @@ fn function_parse_skip_balanced(
   let mut cursor = index
   let mut depth = 1
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = function_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -180,15 +180,13 @@ fn function_parse_skip_attributes(
   index : Int32,
 ) -> (Int32, Bool) {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() == 64 {
+  while cursor < source.length() && source[cursor].to_int() == 64 {
     cursor += 1
     while cursor < source.length() &&
-          function_parse_is_identifier_char(
-            source.code_unit_at(cursor).to_int(),
-          ) {
+          function_parse_is_identifier_char(source[cursor].to_int()) {
       cursor += 1
     }
-    if cursor < source.length() && source.code_unit_at(cursor).to_int() == 40 {
+    if cursor < source.length() && source[cursor].to_int() == 40 {
       let (end_, closed) = function_parse_skip_balanced(
         source,
         cursor + 1,
@@ -215,13 +213,13 @@ fn function_parse_read_ident(
   index : Int32,
 ) -> (String, Int32)? {
   if index >= source.length() ||
-    !function_parse_is_identifier_start(source.code_unit_at(index).to_int()) {
+    !function_parse_is_identifier_start(source[index].to_int()) {
     return None
   }
   let start = index
   let mut cursor = index + 1
   while cursor < source.length() &&
-        function_parse_is_identifier_char(source.code_unit_at(cursor).to_int()) {
+        function_parse_is_identifier_char(source[cursor].to_int()) {
     cursor += 1
   }
   Some((source[start:cursor].to_owned(), cursor))
@@ -252,9 +250,9 @@ fn function_parse_read_type_until(
   let mut paren_depth = 0
   let mut bracket_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = function_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -308,9 +306,9 @@ fn function_parse_read_param_type(
   let mut paren_depth = 0
   let mut bracket_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = function_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -418,7 +416,7 @@ fn function_parse_lex(source : String) -> FunctionLexResult {
     return LexFailed({ offset: index, incomplete: true, })
   }
   index = after_name
-  if index < source.length() && source.code_unit_at(index).to_int() == 60 {
+  if index < source.length() && source[index].to_int() == 60 {
     let (generics, end_, ok) = function_parse_read_generics(source, index)
     if !ok {
       return LexFailed({ offset: index, incomplete: true, })
@@ -431,7 +429,7 @@ fn function_parse_lex(source : String) -> FunctionLexResult {
     }
     index = after_generics
   }
-  if index >= source.length() || source.code_unit_at(index).to_int() != 40 {
+  if index >= source.length() || source[index].to_int() != 40 {
     return LexFailed({ offset: index, incomplete: index >= source.length(), })
   }
   function_parse_push(tokens, LEFT_PAREN, index, index + 1)
@@ -445,7 +443,7 @@ fn function_parse_lex(source : String) -> FunctionLexResult {
     if index >= source.length() {
       return LexFailed({ offset: index, incomplete: true, })
     }
-    if source.code_unit_at(index).to_int() == 41 {
+    if source[index].to_int() == 41 {
       function_parse_push(tokens, RIGHT_PAREN, index, index + 1)
       index += 1
       break
@@ -465,8 +463,7 @@ fn function_parse_lex(source : String) -> FunctionLexResult {
     if !ok {
       return LexFailed({ offset: after_param_name, incomplete: true, })
     }
-    if after_param >= source.length() ||
-      source.code_unit_at(after_param).to_int() != 58 {
+    if after_param >= source.length() || source[after_param].to_int() != 58 {
       return LexFailed({
         offset: after_param,
         incomplete: after_param >= source.length(),
@@ -490,7 +487,7 @@ fn function_parse_lex(source : String) -> FunctionLexResult {
       type_end,
     )
     index = type_end
-    if index < source.length() && source.code_unit_at(index).to_int() == 44 {
+    if index < source.length() && source[index].to_int() == 44 {
       index += 1
     }
   }
@@ -500,8 +497,8 @@ fn function_parse_lex(source : String) -> FunctionLexResult {
   }
   index = after_params
   if index + 1 < source.length() &&
-    source.code_unit_at(index).to_int() == 45 &&
-    source.code_unit_at(index + 1).to_int() == 62 {
+    source[index].to_int() == 45 &&
+    source[index + 1].to_int() == 62 {
     index += 2
     let (after_arrow, ok) = function_parse_skip_layout(source, index)
     if !ok {
@@ -527,7 +524,7 @@ fn function_parse_lex(source : String) -> FunctionLexResult {
     }
     index = after_return
   }
-  if index >= source.length() || source.code_unit_at(index).to_int() != 123 {
+  if index >= source.length() || source[index].to_int() != 123 {
     return LexFailed({ offset: index, incomplete: index >= source.length(), })
   }
   let (body_end, ok) = function_parse_skip_balanced(source, index + 1, 123, 125)

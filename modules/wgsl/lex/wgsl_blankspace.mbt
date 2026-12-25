@@ -12,9 +12,9 @@ pub fn wgsl_blankspace_code_point(code_point : Int32) -> Bool {
 ///|
 pub fn wgsl_line_break_width(text : String, index : Int32) -> Int32 {
   guard index >= 0 && index < text.length() else { return 0 }
-  let code = text.code_unit_at(index).to_int()
+  let code = text[index].to_int()
   if code == 13 {
-    if index + 1 < text.length() && text.code_unit_at(index + 1).to_int() == 10 {
+    if index + 1 < text.length() && text[index + 1].to_int() == 10 {
       2
     } else {
       1

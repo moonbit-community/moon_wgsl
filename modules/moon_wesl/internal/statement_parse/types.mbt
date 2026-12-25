@@ -89,7 +89,7 @@ fn statement_parse_is_identifier_char(code : Int32) -> Bool {
 ///|
 fn statement_parse_skip_line_comment(source : String, index : Int32) -> Int32 {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() != 10 {
+  while cursor < source.length() && source[cursor].to_int() != 10 {
     cursor += 1
   }
   cursor
@@ -103,8 +103,8 @@ fn statement_parse_skip_block_comment(
   let mut cursor = index
   let mut depth = 1
   while cursor + 1 < source.length() {
-    let current = source.code_unit_at(cursor).to_int()
-    let next = source.code_unit_at(cursor + 1).to_int()
+    let current = source[cursor].to_int()
+    let next = source[cursor + 1].to_int()
     if current == 47 && next == 42 {
       depth += 1
       cursor += 2
@@ -127,13 +127,13 @@ fn statement_parse_skip_block_comment(
 fn statement_parse_skip_layout(source : String, index : Int32) -> (Int32, Bool) {
   let mut cursor = index
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 32 || code == 9 || code == 10 || code == 13 {
       cursor += 1
       continue
     }
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = statement_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -161,13 +161,13 @@ fn statement_parse_read_ident(
   index : Int32,
 ) -> (String, Int32)? {
   if index >= source.length() ||
-    !statement_parse_is_identifier_start(source.code_unit_at(index).to_int()) {
+    !statement_parse_is_identifier_start(source[index].to_int()) {
     return None
   }
   let start = index
   let mut cursor = index + 1
   while cursor < source.length() &&
-        statement_parse_is_identifier_char(source.code_unit_at(cursor).to_int()) {
+        statement_parse_is_identifier_char(source[cursor].to_int()) {
     cursor += 1
   }
   Some((source[start:cursor].to_owned(), cursor))
@@ -183,9 +183,9 @@ fn statement_parse_skip_balanced(
   let mut cursor = index
   let mut depth = 1
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = statement_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -221,13 +221,13 @@ fn statement_parse_skip_attributes(
   index : Int32,
 ) -> (Int32, Bool) {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() == 64 {
+  while cursor < source.length() && source[cursor].to_int() == 64 {
     cursor += 1
     match statement_parse_read_ident(source, cursor) {
       Some((_, end_)) => cursor = end_
       None => return (cursor, false)
     }
-    if cursor < source.length() && source.code_unit_at(cursor).to_int() == 40 {
+    if cursor < source.length() && source[cursor].to_int() == 40 {
       let (end_, ok) = statement_parse_skip_balanced(source, cursor + 1, 40, 41)
       if !ok {
         return (end_, false)
@@ -262,7 +262,7 @@ fn statement_parse_contains_top_level_assignment(source : String) -> Bool {
   let mut bracket_depth = 0
   let mut brace_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 40 {
       paren_depth += 1
     } else if code == 41 {
@@ -279,13 +279,9 @@ fn statement_parse_contains_top_level_assignment(source : String) -> Bool {
       paren_depth == 0 &&
       bracket_depth == 0 &&
       brace_depth == 0 {
-      let previous = if cursor > 0 {
-        source.code_unit_at(cursor - 1).to_int()
-      } else {
-        -1
-      }
+      let previous = if cursor > 0 { source[cursor - 1].to_int() } else { -1 }
       let next = if cursor + 1 < source.length() {
-        source.code_unit_at(cursor + 1).to_int()
+        source[cursor + 1].to_int()
       } else {
         -1
       }
@@ -361,9 +357,9 @@ fn statement_parse_statement_end(
   let mut bracket_depth = 0
   let mut brace_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = statement_parse_skip_line_comment(source, cursor + 2)
         continue

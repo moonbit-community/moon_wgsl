@@ -173,7 +173,7 @@ fn expression_parse_is_hex_digit(code : Int32) -> Bool {
 ///|
 fn expression_parse_skip_line_comment(source : String, index : Int32) -> Int32 {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() != 10 {
+  while cursor < source.length() && source[cursor].to_int() != 10 {
     cursor += 1
   }
   cursor
@@ -187,8 +187,8 @@ fn expression_parse_skip_block_comment(
   let mut cursor = index
   let mut depth = 1
   while cursor + 1 < source.length() {
-    let current = source.code_unit_at(cursor).to_int()
-    let next = source.code_unit_at(cursor + 1).to_int()
+    let current = source[cursor].to_int()
+    let next = source[cursor + 1].to_int()
     if current == 47 && next == 42 {
       depth += 1
       cursor += 2
@@ -214,17 +214,14 @@ fn expression_parse_number_end(source : String, start : Int32) -> (Int32, Bool) 
   let mut has_dot = false
   let mut has_exponent = false
   if index + 1 < source.length() &&
-    source.code_unit_at(index).to_int() == 48 &&
-    (
-      source.code_unit_at(index + 1).to_int() == 120 ||
-      source.code_unit_at(index + 1).to_int() == 88
-    ) {
+    source[index].to_int() == 48 &&
+    (source[index + 1].to_int() == 120 || source[index + 1].to_int() == 88) {
     is_hex = true
     index += 2
   }
   let digit_start = index
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 95 ||
       (if is_hex {
         expression_parse_is_hex_digit(code)
@@ -248,7 +245,7 @@ fn expression_parse_number_end(source : String, start : Int32) -> (Int32, Bool) 
       has_exponent = true
       index += 1
       if index < source.length() {
-        let sign = source.code_unit_at(index).to_int()
+        let sign = source[index].to_int()
         if sign == 43 || sign == 45 {
           index += 1
         }
@@ -258,9 +255,9 @@ fn expression_parse_number_end(source : String, start : Int32) -> (Int32, Bool) 
     break
   }
   if index < source.length() {
-    let suffix = source.code_unit_at(index).to_int()
+    let suffix = source[index].to_int()
     if suffix == 108 && index + 1 < source.length() {
-      let long_suffix = source.code_unit_at(index + 1).to_int()
+      let long_suffix = source[index + 1].to_int()
       if long_suffix == 105 || long_suffix == 117 || long_suffix == 102 {
         index += 2
       }
@@ -270,7 +267,7 @@ fn expression_parse_number_end(source : String, start : Int32) -> (Int32, Bool) 
   }
   let mut significant_digits = 0
   for cursor in digit_start..<index {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if expression_parse_is_digit(code) {
       significant_digits += 1
     }
@@ -278,7 +275,7 @@ fn expression_parse_number_end(source : String, start : Int32) -> (Int32, Bool) 
   let integer_like = !is_hex && !has_dot && !has_exponent
   let valid = !integer_like ||
     significant_digits <= 1 ||
-    source.code_unit_at(digit_start).to_int() != 48
+    source[digit_start].to_int() != 48
   (index, valid)
 }
 
@@ -290,7 +287,7 @@ fn expression_parse_template_end_if_call(
   let mut index = start + 1
   let mut depth = 1
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 60 {
       depth += 1
     } else if code == 62 {
@@ -298,7 +295,7 @@ fn expression_parse_template_end_if_call(
       if depth == 0 {
         let mut cursor = index + 1
         while cursor < source.length() {
-          let next = source.code_unit_at(cursor).to_int()
+          let next = source[cursor].to_int()
           if next == 32 || next == 9 || next == 10 || next == 13 {
             cursor += 1
             continue
@@ -333,13 +330,13 @@ fn expression_parse_lex(source : String) -> ExpressionLexResult {
   let mut index = 0
   let mut template_allowed = false
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 32 || code == 9 || code == 10 || code == 13 {
       index += 1
       continue
     }
     if code == 47 && index + 1 < source.length() {
-      let next = source.code_unit_at(index + 1).to_int()
+      let next = source[index + 1].to_int()
       if next == 47 {
         index = expression_parse_skip_line_comment(source, index + 2)
         continue
@@ -364,9 +361,7 @@ fn expression_parse_lex(source : String) -> ExpressionLexResult {
       let start = index
       index += 1
       while index < source.length() &&
-            expression_parse_is_identifier_char(
-              source.code_unit_at(index).to_int(),
-            ) {
+            expression_parse_is_identifier_char(source[index].to_int()) {
         index += 1
       }
       let name = source[start:index].to_owned()
@@ -395,7 +390,7 @@ fn expression_parse_lex(source : String) -> ExpressionLexResult {
       continue
     }
     let next = if index + 1 < source.length() {
-      source.code_unit_at(index + 1).to_int()
+      source[index + 1].to_int()
     } else {
       -1
     }

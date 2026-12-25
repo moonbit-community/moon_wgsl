@@ -75,7 +75,7 @@ fn wgsl_type_atom_kind(text : String) -> WgslTypeAtomKind {
   if text.length() == 0 {
     return Unknown
   }
-  let first = text.code_unit_at(0).to_int()
+  let first = text[0].to_int()
   if first >= 48 && first <= 57 {
     Numeric
   } else if wgsl_type_atom_is_identifier_path(text) {
@@ -91,7 +91,7 @@ fn wgsl_type_ref_top_level_template_start(source : String) -> Int32? {
   let mut bracket = 0
   let mut brace = 0
   for i in 0..<source.length() {
-    let code = source.code_unit_at(i).to_int()
+    let code = source[i].to_int()
     match code {
       40 => paren = paren + 1
       41 => paren = paren - 1
@@ -116,12 +116,12 @@ fn wgsl_type_ref_matching_template_end(
   let mut bracket = 0
   let mut brace = 0
   for i in lt_index..<source.length() {
-    let code = source.code_unit_at(i).to_int()
+    let code = source[i].to_int()
     let shift_left = code == 60 &&
       angle > 0 &&
       (
-        (i > lt_index && source.code_unit_at(i - 1).to_int() == 60) ||
-        (i + 1 < source.length() && source.code_unit_at(i + 1).to_int() == 60)
+        (i > lt_index && source[i - 1].to_int() == 60) ||
+        (i + 1 < source.length() && source[i + 1].to_int() == 60)
       )
     match code {
       40 => paren = paren + 1
@@ -152,10 +152,10 @@ fn wgsl_template_arg_has_top_level_expression_operator(text : String) -> Bool {
   let mut brace = 0
   let mut i = 0
   while i < text.length() {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if code == 60 &&
       i + 1 < text.length() &&
-      text.code_unit_at(i + 1).to_int() == 60 &&
+      text[i + 1].to_int() == 60 &&
       angle == 0 &&
       paren == 0 &&
       bracket == 0 &&
@@ -196,7 +196,7 @@ fn wgsl_template_argument_list_is_well_formed(
   let mut start = inner_start
   let mut item_count = 0
   for i in inner_start..<inner_end {
-    let code = source.code_unit_at(i).to_int()
+    let code = source[i].to_int()
     match code {
       40 => paren = paren + 1
       41 => paren = paren - 1
@@ -234,7 +234,7 @@ fn split_wgsl_template_argument_fragments(
   let mut start = inner_start
   let mut i = inner_start
   while i < inner_end {
-    let code = source.code_unit_at(i).to_int()
+    let code = source[i].to_int()
     match code {
       40 => paren = paren + 1
       41 => paren = paren - 1
@@ -379,7 +379,7 @@ fn tokenize_wgsl_type_ref(
   }
   let mut i = 0
   while i < source.length() {
-    let code = source.code_unit_at(i).to_int()
+    let code = source[i].to_int()
     if wgsl_type_ref_space(code) {
       i = i + 1
       continue
@@ -406,7 +406,7 @@ fn tokenize_wgsl_type_ref(
       continue
     }
     while i < source.length() {
-      let next = source.code_unit_at(i).to_int()
+      let next = source[i].to_int()
       if wgsl_type_ref_space(next) || wgsl_type_ref_delimiter(next) {
         break
       }
