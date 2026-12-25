@@ -68,7 +68,7 @@ fn module_path_drop_extension(path : String) -> String {
   let mut last_slash = -1
   let mut last_dot = -1
   for i in 0..<path.length() {
-    let code = path.code_unit_at(i).to_int()
+    let code = path[i].to_int()
     if code == 47 { // '/'
       last_slash = i
       last_dot = -1

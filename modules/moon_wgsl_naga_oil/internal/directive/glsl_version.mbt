@@ -7,15 +7,13 @@ pub fn parse_glsl_version_directive(line : String) -> String? {
     return None
   }
   let space_pos = prefix.length()
-  guard wgsl_regex_whitespace_code_point(
-    trimmed.code_unit_at(space_pos).to_int(),
-  ) else {
+  guard wgsl_regex_whitespace_code_point(trimmed[space_pos].to_int()) else {
     return None
   }
   let start = wgsl_regex_skip_whitespace(trimmed, space_pos)
   let mut end = start
   while end < trimmed.length() {
-    let code = trimmed.code_unit_at(end).to_int()
+    let code = trimmed[end].to_int()
     guard code >= 48 && code <= 57 else { break }
     end = end + 1
   }
@@ -36,7 +34,7 @@ fn glsl_version_has_ascii_keyword_at(
     return false
   }
   for i in 0..<keyword.length() {
-    if text.code_unit_at(offset + i) != keyword.code_unit_at(i) {
+    if text[offset + i] != keyword[i] {
       return false
     }
   }

@@ -133,16 +133,16 @@ fn find_first_comment_or_quote_marker(
   let mut i = start
   while i < line.length() {
     if i + 1 < line.length() &&
-      line.code_unit_at(i).to_int() == 47 && // '/'
-      line.code_unit_at(i + 1).to_int() == 47 {
+      line[i].to_int() == 47 && // '/'
+      line[i + 1].to_int() == 47 {
       return Some((i, "//"))
     }
     if i + 1 < line.length() &&
-      line.code_unit_at(i).to_int() == 47 &&
-      line.code_unit_at(i + 1).to_int() == 42 { // '*'
+      line[i].to_int() == 47 &&
+      line[i + 1].to_int() == 42 { // '*'
       return Some((i, "/*"))
     }
-    if line.code_unit_at(i).to_int() == 34 { // '"'
+    if line[i].to_int() == 34 { // '"'
       return Some((i, "\""))
     }
     i = i + 1
@@ -154,12 +154,12 @@ fn find_first_comment_or_quote_marker(
 fn find_first_block_marker(line : String, start : Int32) -> (Int32, String)? {
   let mut i = start
   while i + 1 < line.length() {
-    if line.code_unit_at(i).to_int() == 47 && // '/'
-      line.code_unit_at(i + 1).to_int() == 42 {
+    if line[i].to_int() == 47 && // '/'
+      line[i + 1].to_int() == 42 {
       return Some((i, "/*"))
     }
-    if line.code_unit_at(i).to_int() == 42 && // '*'
-      line.code_unit_at(i + 1).to_int() == 47 { // '/'
+    if line[i].to_int() == 42 && // '*'
+      line[i + 1].to_int() == 47 { // '/'
       return Some((i, "*/"))
     }
     i = i + 1
@@ -171,7 +171,7 @@ fn find_first_block_marker(line : String, start : Int32) -> (Int32, String)? {
 fn find_first_quote_marker(line : String, start : Int32) -> (Int32, String)? {
   let mut i = start
   while i < line.length() {
-    if line.code_unit_at(i).to_int() == 34 { // '"'
+    if line[i].to_int() == 34 { // '"'
       return Some((i, "\""))
     }
     i = i + 1
@@ -183,8 +183,8 @@ fn find_first_quote_marker(line : String, start : Int32) -> (Int32, String)? {
 fn source_contains_comment_marker(source : String) -> Bool {
   let mut i = 0
   while i + 1 < source.length() {
-    if source.code_unit_at(i).to_int() == 47 {
-      let next = source.code_unit_at(i + 1).to_int()
+    if source[i].to_int() == 47 {
+      let next = source[i + 1].to_int()
       if next == 47 || next == 42 {
         return true
       }

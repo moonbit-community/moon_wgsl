@@ -70,7 +70,7 @@ fn wgsl_token_is_wordlike(text : String) -> Bool {
   if text == "" {
     return false
   }
-  let code = text.code_unit_at(0).to_int()
+  let code = text[0].to_int()
   (code >= 48 && code <= 57) ||
   (code >= 65 && code <= 90) ||
   (code >= 97 && code <= 122) ||

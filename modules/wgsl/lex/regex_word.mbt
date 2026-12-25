@@ -820,10 +820,10 @@ fn wgsl_regex_word_code_point(code_point : Int32) -> Bool {
 ///|
 pub fn wgsl_code_point_at(text : String, index : Int32) -> (Int32, Int32)? {
   guard index >= 0 && index < text.length() else { return None }
-  let first = text.code_unit_at(index).to_int()
+  let first = text[index].to_int()
   if first >= 0xD800 && first <= 0xDBFF {
     guard index + 1 < text.length() else { return None }
-    let second = text.code_unit_at(index + 1).to_int()
+    let second = text[index + 1].to_int()
     guard second >= 0xDC00 && second <= 0xDFFF else { return None }
     Some(((first - 0xD800) * 0x400 + (second - 0xDC00) + 0x10000, 2))
   } else if first >= 0xDC00 && first <= 0xDFFF {

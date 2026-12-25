@@ -116,7 +116,7 @@ fn WgslIrWriterNamer::call_or(
 ///|
 fn sanitize_wgsl_ir_writer_identifier_base(raw : String) -> String {
   let mut out = raw.trim().to_owned()
-  while out.length() > 0 && wgsl_ir_ascii_is_digit(out.code_unit_at(0).to_int()) {
+  while out.length() > 0 && wgsl_ir_ascii_is_digit(out[0].to_int()) {
     out = out[1:].to_owned()
   }
   while out.has_suffix("_") {
@@ -143,7 +143,7 @@ fn wgsl_ir_ascii_is_digit(code : Int32) -> Bool {
 fn wgsl_ir_identifier_is_expression_temporary(name : String) -> Bool {
   guard name.length() > 2 && name[0:2] == "_e" else { return false }
   for i in 2..<name.length() {
-    if !wgsl_ir_ascii_is_digit(name.code_unit_at(i).to_int()) {
+    if !wgsl_ir_ascii_is_digit(name[i].to_int()) {
       return false
     }
   }

@@ -71,11 +71,8 @@ fn wgsl_expr_number_token_end(
 ///|
 fn wgsl_expr_numeric_literal_base(text : String) -> WgslNumericLiteralBase {
   if text.length() >= 2 &&
-    text.code_unit_at(0).to_int() == 48 &&
-    (
-      text.code_unit_at(1).to_int() == 120 ||
-      text.code_unit_at(1).to_int() == 88
-    ) {
+    text[0].to_int() == 48 &&
+    (text[1].to_int() == 120 || text[1].to_int() == 88) {
     Hexadecimal
   } else {
     Decimal
@@ -101,14 +98,11 @@ fn wgsl_expr_integer_body_is_valid(text : String, end : Int32) -> Bool {
     return false
   }
   if end > 2 &&
-    text.code_unit_at(0).to_int() == 48 &&
-    (
-      text.code_unit_at(1).to_int() == 120 ||
-      text.code_unit_at(1).to_int() == 88
-    ) {
+    text[0].to_int() == 48 &&
+    (text[1].to_int() == 120 || text[1].to_int() == 88) {
     guard end > 2 else { return false }
     for i in 2..<end {
-      match wgsl_expr_ascii_hex_digit_value(text.code_unit_at(i).to_int()) {
+      match wgsl_expr_ascii_hex_digit_value(text[i].to_int()) {
         Some(_) => ()
         None => return false
       }
@@ -116,7 +110,7 @@ fn wgsl_expr_integer_body_is_valid(text : String, end : Int32) -> Bool {
     return true
   }
   for i in 0..<end {
-    if !wgsl_expr_ascii_digit(text.code_unit_at(i).to_int()) {
+    if !wgsl_expr_ascii_digit(text[i].to_int()) {
       return false
     }
   }
@@ -128,7 +122,7 @@ fn wgsl_expr_uint_literal_token_is_valid(text : String) -> Bool {
   let mut end = text.length()
   let mut has_suffix = false
   if end > 0 {
-    let last = text.code_unit_at(end - 1).to_int()
+    let last = text[end - 1].to_int()
     if last == 117 || last == 85 {
       has_suffix = true
       end = end - 1
@@ -144,7 +138,7 @@ fn wgsl_expr_uint_literal_token_is_valid(text : String) -> Bool {
 fn wgsl_expr_int_literal_token_is_valid(text : String) -> Bool {
   let mut end = text.length()
   if end > 0 {
-    let last = text.code_unit_at(end - 1).to_int()
+    let last = text[end - 1].to_int()
     if last == 105 || last == 73 {
       end = end - 1
     }
@@ -163,14 +157,14 @@ fn wgsl_expr_float_literal_token_is_valid(text : String) -> Bool {
     return false
   }
   let mut end = text.length()
-  let last = text.code_unit_at(end - 1).to_int()
+  let last = text[end - 1].to_int()
   if last == 102 || last == 70 || last == 104 || last == 72 {
     end = end - 1
   }
   if end <= 0 {
     return false
   }
-  let last_body = text.code_unit_at(end - 1).to_int()
+  let last_body = text[end - 1].to_int()
   if last_body == 43 ||
     last_body == 45 ||
     last_body == 69 ||
@@ -180,15 +174,12 @@ fn wgsl_expr_float_literal_token_is_valid(text : String) -> Bool {
     return false
   }
   if end > 2 &&
-    text.code_unit_at(0).to_int() == 48 &&
-    (
-      text.code_unit_at(1).to_int() == 120 ||
-      text.code_unit_at(1).to_int() == 88
-    ) {
+    text[0].to_int() == 48 &&
+    (text[1].to_int() == 120 || text[1].to_int() == 88) {
     let mut has_hex_digit = false
     let mut has_exponent = false
     for i in 2..<end {
-      let code = text.code_unit_at(i).to_int()
+      let code = text[i].to_int()
       if wgsl_expr_ascii_hex_digit_value(code) != None {
         has_hex_digit = true
         continue
@@ -201,7 +192,7 @@ fn wgsl_expr_float_literal_token_is_valid(text : String) -> Bool {
         continue
       }
       if (code == 43 || code == 45) && i > 2 {
-        let previous = text.code_unit_at(i - 1).to_int()
+        let previous = text[i - 1].to_int()
         if previous == 80 || previous == 112 {
           continue
         }
@@ -212,7 +203,7 @@ fn wgsl_expr_float_literal_token_is_valid(text : String) -> Bool {
   }
   let mut has_float_marker = false
   for i in 0..<end {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if wgsl_expr_ascii_digit(code) {
       continue
     }
@@ -225,7 +216,7 @@ fn wgsl_expr_float_literal_token_is_valid(text : String) -> Bool {
       continue
     }
     if (code == 43 || code == 45) && i > 0 {
-      let previous = text.code_unit_at(i - 1).to_int()
+      let previous = text[i - 1].to_int()
       if previous == 69 || previous == 101 {
         continue
       }
@@ -245,8 +236,8 @@ fn wgsl_expr_number_token_kind(text : String) -> WgslExprTokenKind {
   } else if wgsl_expr_int_literal_token_is_valid(text) {
     if text.length() > 0 &&
       (
-        text.code_unit_at(text.length() - 1).to_int() == 105 ||
-        text.code_unit_at(text.length() - 1).to_int() == 73
+        text[text.length() - 1].to_int() == 105 ||
+        text[text.length() - 1].to_int() == 73
       ) {
       I32Literal
     } else {

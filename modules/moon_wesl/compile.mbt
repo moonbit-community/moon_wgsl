@@ -262,7 +262,7 @@ pub fn BasicSourceMap::unmangle_text(
   let mut start = 0
   let mut index = 0
   while index < text.length() {
-    let code = text.code_unit_at(index).to_int()
+    let code = text[index].to_int()
     if wesl_is_identifier_char(code) {
       if start < index {
         parts.push(text[start:index].to_owned())
@@ -270,7 +270,7 @@ pub fn BasicSourceMap::unmangle_text(
       let ident_start = index
       index = index + 1
       while index < text.length() &&
-            wesl_is_identifier_char(text.code_unit_at(index).to_int()) {
+            wesl_is_identifier_char(text[index].to_int()) {
         index = index + 1
       }
       let ident = text[ident_start:index].to_owned()
@@ -680,8 +680,7 @@ fn wesl_is_whitespace(code : Int32) -> Bool {
 ///|
 fn wesl_skip_whitespace(source : String, start : Int32) -> Int32 {
   let mut i = start
-  while i < source.length() &&
-        wesl_is_whitespace(source.code_unit_at(i).to_int()) {
+  while i < source.length() && wesl_is_whitespace(source[i].to_int()) {
     i = i + 1
   }
   i
@@ -693,10 +692,10 @@ fn wesl_skip_layout(source : String, start : Int32) -> Int32 {
   while i < source.length() {
     i = wesl_skip_whitespace(source, i)
     if i + 1 < source.length() &&
-      source.code_unit_at(i).to_int() == 47 &&
-      source.code_unit_at(i + 1).to_int() == 47 {
+      source[i].to_int() == 47 &&
+      source[i + 1].to_int() == 47 {
       i += 2
-      while i < source.length() && source.code_unit_at(i).to_int() != 10 {
+      while i < source.length() && source[i].to_int() != 10 {
         i += 1
       }
       continue
@@ -724,7 +723,7 @@ fn wesl_find_matching_delim(
   let mut depth = 0
   let mut i = start
   while i < source.length() {
-    let code = source.code_unit_at(i).to_int()
+    let code = source[i].to_int()
     if code == open_code {
       depth = depth + 1
     } else if code == close_code {
@@ -800,15 +799,15 @@ fn wesl_find_condcomp_block(
   let mut index = start
   while index < source.length() {
     if index + 1 < source.length() &&
-      source.code_unit_at(index).to_int() == 47 &&
-      source.code_unit_at(index + 1).to_int() == 47 {
+      source[index].to_int() == 47 &&
+      source[index + 1].to_int() == 47 {
       index += 2
-      while index < source.length() && source.code_unit_at(index).to_int() != 10 {
+      while index < source.length() && source[index].to_int() != 10 {
         index += 1
       }
       continue
     }
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 40 {
       paren_depth += 1
     } else if code == 41 {
@@ -835,7 +834,7 @@ fn wesl_find_condcomp_region(
   if region_start >= source.length() {
     raise Parse("missing declaration after conditional attribute")
   }
-  let first_code = source.code_unit_at(region_start).to_int()
+  let first_code = source[region_start].to_int()
   if first_code == 123 {
     let block_end = wesl_find_matching_delim(source, region_start, 123, 125)
     return (region_start, block_end + 1)
@@ -863,15 +862,15 @@ fn wesl_find_condcomp_region(
   let mut index = region_start
   while index < source.length() {
     if index + 1 < source.length() &&
-      source.code_unit_at(index).to_int() == 47 &&
-      source.code_unit_at(index + 1).to_int() == 47 {
+      source[index].to_int() == 47 &&
+      source[index + 1].to_int() == 47 {
       index += 2
-      while index < source.length() && source.code_unit_at(index).to_int() != 10 {
+      while index < source.length() && source[index].to_int() != 10 {
         index += 1
       }
       continue
     }
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 40 {
       paren_depth += 1
     } else if code == 41 {
@@ -916,8 +915,7 @@ fn wesl_apply_condcomp(
   while index < source.length() {
     if wesl_starts_with_at(source, index, "@if") {
       let expr_start = wesl_skip_layout(source, index + 3)
-      if expr_start >= source.length() ||
-        source.code_unit_at(expr_start).to_int() != 40 {
+      if expr_start >= source.length() || source[expr_start].to_int() != 40 {
         raise InvalidExpression(source[index:source.length()].to_owned())
       }
       let expr_end = wesl_find_matching_delim(source, expr_start, 40, 41)
@@ -950,7 +948,7 @@ fn wesl_apply_condcomp(
         if wesl_starts_with_at(source, attr_start, "@elif") {
           let elif_expr_start = wesl_skip_layout(source, attr_start + 5)
           if elif_expr_start >= source.length() ||
-            source.code_unit_at(elif_expr_start).to_int() != 40 {
+            source[elif_expr_start].to_int() != 40 {
             raise InvalidExpression(
               source[attr_start:source.length()].to_owned(),
             )
@@ -1004,7 +1002,7 @@ fn wesl_apply_condcomp(
         if wesl_starts_with_at(source, tail_start, "if") {
           let elif_expr_start = wesl_skip_layout(source, tail_start + 2)
           if elif_expr_start >= source.length() ||
-            source.code_unit_at(elif_expr_start).to_int() != 40 {
+            source[elif_expr_start].to_int() != 40 {
             raise InvalidExpression(
               source[attr_start:source.length()].to_owned(),
             )
@@ -1141,14 +1139,13 @@ fn wesl_condcomp_attr_end(
   let name_start = at_index + 1
   let mut name_end = name_start
   while name_end < source.length() &&
-        wesl_is_identifier_char(source.code_unit_at(name_end).to_int()) {
+        wesl_is_identifier_char(source[name_end].to_int()) {
     name_end += 1
   }
   let name = source[name_start:name_end].to_owned()
   if name == "if" || name == "elif" {
     let expr_start = wesl_skip_layout(source, name_end)
-    if expr_start >= source.length() ||
-      source.code_unit_at(expr_start).to_int() != 40 {
+    if expr_start >= source.length() || source[expr_start].to_int() != 40 {
       raise InvalidExpression(source[at_index:source.length()].to_owned())
     }
     let expr_end = wesl_find_matching_delim(source, expr_start, 40, 41)
@@ -1165,8 +1162,7 @@ fn wesl_remove_leading_condcomp_attr(
   source : String,
 ) -> String raise WeslCompileError {
   let attr_start = wesl_skip_layout(source, 0)
-  if attr_start < source.length() &&
-    source.code_unit_at(attr_start).to_int() == 64 {
+  if attr_start < source.length() && source[attr_start].to_int() == 64 {
     let attr_end = wesl_condcomp_attr_end(source, attr_start)
     source[0:attr_start].to_owned() +
     source[attr_end:source.length()].to_owned()
@@ -1181,8 +1177,7 @@ fn wesl_replace_leading_condcomp_attr(
   replacement : String,
 ) -> String raise WeslCompileError {
   let attr_start = wesl_skip_layout(source, 0)
-  if attr_start < source.length() &&
-    source.code_unit_at(attr_start).to_int() == 64 {
+  if attr_start < source.length() && source[attr_start].to_int() == 64 {
     let attr_end = wesl_condcomp_attr_end(source, attr_start)
     source[0:attr_start].to_owned() +
     replacement +
@@ -2534,15 +2529,11 @@ fn wesl_replace_identifier(
     let can_match = index + old_name.length() <= source.length() &&
       source[index:index + old_name.length()].to_owned() == old_name
     if can_match {
-      let prev_code = if index == 0 {
-        -1
-      } else {
-        source.code_unit_at(index - 1).to_int()
-      }
+      let prev_code = if index == 0 { -1 } else { source[index - 1].to_int() }
       let next_code = if index + old_name.length() >= source.length() {
         -1
       } else {
-        source.code_unit_at(index + old_name.length()).to_int()
+        source[index + old_name.length()].to_int()
       }
       let prev_ok = prev_code < 0 || !wesl_is_identifier_char(prev_code)
       let next_ok = next_code < 0 || !wesl_is_identifier_char(next_code)

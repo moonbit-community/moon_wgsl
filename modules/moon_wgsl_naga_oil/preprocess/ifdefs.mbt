@@ -2,7 +2,7 @@
 fn wgsl_template_const_skip_whitespace(source : String, start : Int32) -> Int32 {
   let mut index = start
   while index < source.length() {
-    match source.code_unit_at(index).to_int() {
+    match source[index].to_int() {
       9 | 10 | 11 | 12 | 13 | 32 => index = index + 1
       _ => break
     }
@@ -20,8 +20,7 @@ fn wgsl_template_const_source_has_prefix_at(
     return false
   }
   for i in 0..<prefix.length() {
-    if source.code_unit_at(start + i).to_int() !=
-      prefix.code_unit_at(i).to_int() {
+    if source[start + i].to_int() != prefix[i].to_int() {
       return false
     }
   }
@@ -46,7 +45,7 @@ fn wgsl_source_may_contain_template_const_reference(
   }
   let mut index = 0
   while index < source.length() {
-    guard source.code_unit_at(index).to_int() == 35 else {
+    guard source[index].to_int() == 35 else {
       index = index + 1
       continue
     }
@@ -55,7 +54,7 @@ fn wgsl_source_may_contain_template_const_reference(
       index = index + 1
       continue
     }
-    match source.code_unit_at(body_start).to_int() {
+    match source[body_start].to_int() {
       35 | 123 => return true
       _ => ()
     }
@@ -77,7 +76,7 @@ fn wgsl_source_needs_ifdef_directive_scan(source : String) -> Bool {
   }
   let mut index = 0
   while index < source.length() {
-    guard source.code_unit_at(index).to_int() == 35 else {
+    guard source[index].to_int() == 35 else {
       index = index + 1
       continue
     }

@@ -124,7 +124,7 @@ fn parser_identifier_continue_width(source : String, index : Int32) -> Int32 {
 fn parser_identifier_continues_before(source : String, index : Int32) -> Bool {
   guard index > 0 else { return false }
   let previous = index - 1
-  let previous_code = source.code_unit_at(previous).to_int()
+  let previous_code = source[previous].to_int()
   let start = if previous_code >= 0xDC00 && previous_code <= 0xDFFF {
     previous - 1
   } else {
@@ -163,7 +163,7 @@ fn parser_lex(source : String) -> Array[ParserToken] {
   let mut index = 0
   let mut line = 1
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 32 || code == 9 || code == 13 {
       index += 1
       continue
@@ -175,23 +175,22 @@ fn parser_lex(source : String) -> Array[ParserToken] {
     }
     if code == 47 &&
       index + 1 < source.length() &&
-      source.code_unit_at(index + 1).to_int() == 47 {
+      source[index + 1].to_int() == 47 {
       index += 2
-      while index < source.length() && source.code_unit_at(index).to_int() != 10 {
+      while index < source.length() && source[index].to_int() != 10 {
         index += 1
       }
       continue
     }
     if code == 47 &&
       index + 1 < source.length() &&
-      source.code_unit_at(index + 1).to_int() == 42 {
+      source[index + 1].to_int() == 42 {
       index += 2
       while index + 1 < source.length() {
-        if source.code_unit_at(index).to_int() == 10 {
+        if source[index].to_int() == 10 {
           line += 1
         }
-        if source.code_unit_at(index).to_int() == 42 &&
-          source.code_unit_at(index + 1).to_int() == 47 {
+        if source[index].to_int() == 42 && source[index + 1].to_int() == 47 {
           index += 2
           break
         }
@@ -201,7 +200,7 @@ fn parser_lex(source : String) -> Array[ParserToken] {
     }
     if code == 58 &&
       index + 1 < source.length() &&
-      source.code_unit_at(index + 1).to_int() == 58 {
+      source[index + 1].to_int() == 58 {
       tokens.push(DoubleColon(index, index + 2, line))
       index += 2
       continue
@@ -668,11 +667,11 @@ fn parser_function_return_attributes(
   let mut arrow = -1
   let mut index = 0
   while index + 1 < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 123 {
       break
     }
-    if code == 45 && source.code_unit_at(index + 1).to_int() == 62 {
+    if code == 45 && source[index + 1].to_int() == 62 {
       arrow = index
       break
     }
@@ -683,7 +682,7 @@ fn parser_function_return_attributes(
   }
   let attr_start = parser_skip_layout_and_comments(source, arrow + 2)
   let mut cursor = attr_start
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() == 64 {
+  while cursor < source.length() && source[cursor].to_int() == 64 {
     cursor += 1
     while cursor < source.length() {
       let width = parser_identifier_continue_width(source, cursor)
@@ -693,7 +692,7 @@ fn parser_function_return_attributes(
       cursor += width
     }
     cursor = parser_skip_layout_and_comments(source, cursor)
-    if cursor < source.length() && source.code_unit_at(cursor).to_int() == 40 {
+    if cursor < source.length() && source[cursor].to_int() == 40 {
       let close = match parser_find_matching_delimiter(source, cursor, 40, 41) {
         Some(end_) => end_
         None => raise Parse("incomplete function return attribute list")
@@ -839,7 +838,7 @@ fn parser_assignment_operator_at_top_level(
   let mut bracket_depth = 0
   let mut brace_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 40 {
       paren_depth += 1
     } else if code == 41 {
@@ -855,12 +854,12 @@ fn parser_assignment_operator_at_top_level(
     }
     if paren_depth == 0 && bracket_depth == 0 && brace_depth == 0 {
       let next = if cursor + 1 < source.length() {
-        source.code_unit_at(cursor + 1).to_int()
+        source[cursor + 1].to_int()
       } else {
         -1
       }
       let after = if cursor + 2 < source.length() {
-        source.code_unit_at(cursor + 2).to_int()
+        source[cursor + 2].to_int()
       } else {
         -1
       }
@@ -985,7 +984,7 @@ fn parser_skip_layout_and_comments(source : String, index : Int32) -> Int32 {
   while running && cursor < source.length() {
     running = false
     while cursor < source.length() {
-      let code = source.code_unit_at(cursor).to_int()
+      let code = source[cursor].to_int()
       if code == 32 || code == 9 || code == 10 || code == 13 {
         cursor += 1
         running = true
@@ -993,21 +992,18 @@ fn parser_skip_layout_and_comments(source : String, index : Int32) -> Int32 {
         break
       }
     }
-    if cursor + 1 < source.length() &&
-      source.code_unit_at(cursor).to_int() == 47 {
-      let next = source.code_unit_at(cursor + 1).to_int()
+    if cursor + 1 < source.length() && source[cursor].to_int() == 47 {
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor += 2
-        while cursor < source.length() &&
-              source.code_unit_at(cursor).to_int() != 10 {
+        while cursor < source.length() && source[cursor].to_int() != 10 {
           cursor += 1
         }
         running = true
       } else if next == 42 {
         cursor += 2
         while cursor + 1 < source.length() {
-          if source.code_unit_at(cursor).to_int() == 42 &&
-            source.code_unit_at(cursor + 1).to_int() == 47 {
+          if source[cursor].to_int() == 42 && source[cursor + 1].to_int() == 47 {
             cursor += 2
             break
           }
@@ -1027,20 +1023,18 @@ fn parser_find_matching_delimiter(
   open_code : Int32,
   close_code : Int32,
 ) -> Int32? {
-  if open_index >= source.length() ||
-    source.code_unit_at(open_index).to_int() != open_code {
+  if open_index >= source.length() || source[open_index].to_int() != open_code {
     return None
   }
   let mut cursor = open_index + 1
   let mut depth = 1
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor += 2
-        while cursor < source.length() &&
-              source.code_unit_at(cursor).to_int() != 10 {
+        while cursor < source.length() && source[cursor].to_int() != 10 {
           cursor += 1
         }
         continue
@@ -1048,8 +1042,7 @@ fn parser_find_matching_delimiter(
       if next == 42 {
         cursor += 2
         while cursor + 1 < source.length() {
-          if source.code_unit_at(cursor).to_int() == 42 &&
-            source.code_unit_at(cursor + 1).to_int() == 47 {
+          if source[cursor].to_int() == 42 && source[cursor + 1].to_int() == 47 {
             cursor += 2
             break
           }
@@ -1139,13 +1132,12 @@ fn parser_find_control_body_start(source : String, index : Int32) -> Int32? {
   let mut paren_depth = 0
   let mut bracket_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor += 2
-        while cursor < source.length() &&
-              source.code_unit_at(cursor).to_int() != 10 {
+        while cursor < source.length() && source[cursor].to_int() != 10 {
           cursor += 1
         }
         continue
@@ -1153,8 +1145,7 @@ fn parser_find_control_body_start(source : String, index : Int32) -> Int32? {
       if next == 42 {
         cursor += 2
         while cursor + 1 < source.length() {
-          if source.code_unit_at(cursor).to_int() == 42 &&
-            source.code_unit_at(cursor + 1).to_int() == 47 {
+          if source[cursor].to_int() == 42 && source[cursor + 1].to_int() == 47 {
             cursor += 2
             break
           }
@@ -1186,8 +1177,7 @@ fn parser_parse_control_condition_and_body_start(
   item_source : String,
 ) -> (Expression, Int32) raise WeslCompileError {
   let condition_start = parser_skip_layout_and_comments(source, start_index)
-  if condition_start < source.length() &&
-    source.code_unit_at(condition_start).to_int() == 40 {
+  if condition_start < source.length() && source[condition_start].to_int() == 40 {
     let (condition, condition_end) = parser_parse_parenthesized_condition(
       source, condition_start, item_source,
     )
@@ -1221,13 +1211,12 @@ fn parser_split_for_header(
   let mut bracket_depth = 0
   let mut brace_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor += 2
-        while cursor < source.length() &&
-              source.code_unit_at(cursor).to_int() != 10 {
+        while cursor < source.length() && source[cursor].to_int() != 10 {
           cursor += 1
         }
         continue
@@ -1235,8 +1224,7 @@ fn parser_split_for_header(
       if next == 42 {
         cursor += 2
         while cursor + 1 < source.length() {
-          if source.code_unit_at(cursor).to_int() == 42 &&
-            source.code_unit_at(cursor + 1).to_int() == 47 {
+          if source[cursor].to_int() == 42 && source[cursor + 1].to_int() == 47 {
             cursor += 2
             break
           }
@@ -1368,13 +1356,12 @@ fn parser_find_switch_clause_header_end(
   let mut paren_depth = 0
   let mut bracket_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor += 2
-        while cursor < source.length() &&
-              source.code_unit_at(cursor).to_int() != 10 {
+        while cursor < source.length() && source[cursor].to_int() != 10 {
           cursor += 1
         }
         continue
@@ -1382,8 +1369,7 @@ fn parser_find_switch_clause_header_end(
       if next == 42 {
         cursor += 2
         while cursor + 1 < source.length() {
-          if source.code_unit_at(cursor).to_int() == 42 &&
-            source.code_unit_at(cursor + 1).to_int() == 47 {
+          if source[cursor].to_int() == 42 && source[cursor + 1].to_int() == 47 {
             cursor += 2
             break
           }
@@ -1424,7 +1410,7 @@ fn parser_skip_switch_clause_attributes(
   let mut running = true
   while running && cursor < source.length() {
     running = false
-    if source.code_unit_at(cursor).to_int() == 64 {
+    if source[cursor].to_int() == 64 {
       cursor += 1
       let start_width = parser_identifier_start_width(source, cursor)
       if start_width == 0 {
@@ -1439,7 +1425,7 @@ fn parser_skip_switch_clause_attributes(
         cursor += width
       }
       cursor = parser_skip_layout_and_comments(source, cursor)
-      if cursor < source.length() && source.code_unit_at(cursor).to_int() == 40 {
+      if cursor < source.length() && source[cursor].to_int() == 40 {
         let (end_, ok) = parser_skip_balanced_attribute_arguments(
           source,
           cursor + 1,
@@ -1474,13 +1460,12 @@ fn parser_find_next_switch_clause(source : String, index : Int32) -> Int32 {
   let mut bracket_depth = 0
   let mut brace_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor += 2
-        while cursor < source.length() &&
-              source.code_unit_at(cursor).to_int() != 10 {
+        while cursor < source.length() && source[cursor].to_int() != 10 {
           cursor += 1
         }
         continue
@@ -1488,8 +1473,7 @@ fn parser_find_next_switch_clause(source : String, index : Int32) -> Int32 {
       if next == 42 {
         cursor += 2
         while cursor + 1 < source.length() {
-          if source.code_unit_at(cursor).to_int() == 42 &&
-            source.code_unit_at(cursor + 1).to_int() == 47 {
+          if source[cursor].to_int() == 42 && source[cursor + 1].to_int() == 47 {
             cursor += 2
             break
           }
@@ -1530,7 +1514,7 @@ fn parser_split_top_level_commas(source : String) -> Array[String] {
   let mut bracket_depth = 0
   let mut brace_depth = 0
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 40 {
       paren_depth += 1
     } else if code == 41 {
@@ -1578,8 +1562,7 @@ fn parser_parse_switch_case_body(
 ) -> FunctionBody raise WeslCompileError {
   let trimmed = source.trim().to_owned()
   let body_start = parser_skip_layout_and_comments(trimmed, 0)
-  if body_start < trimmed.length() &&
-    trimmed.code_unit_at(body_start).to_int() == 123 {
+  if body_start < trimmed.length() && trimmed[body_start].to_int() == 123 {
     match parser_find_matching_delimiter(trimmed, body_start, 123, 125) {
       Some(close_index) => {
         let after_body = parser_skip_layout_and_comments(
@@ -1772,8 +1755,7 @@ fn parser_statement_if_control(
   let after_body = parser_skip_layout_and_comments(source, body_end + 1)
   let else_body = if source[after_body:].trim().has_prefix("else") {
     let else_start = parser_skip_layout_and_comments(source, after_body + 4)
-    if else_start < source.length() &&
-      source.code_unit_at(else_start).to_int() == 123 {
+    if else_start < source.length() && source[else_start].to_int() == 123 {
       let (body, _) = parser_parse_braced_statement_body(
         source, else_start, item_source,
       )
@@ -1866,7 +1848,7 @@ fn parser_skip_balanced_attribute_arguments(
   let mut cursor = index
   let mut depth = 1
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 40 {
       depth += 1
     } else if code == 41 {
@@ -1885,14 +1867,14 @@ fn parser_strip_statement_attributes(source : String) -> String {
   let mut cursor = 0
   while cursor < source.length() {
     while cursor < source.length() {
-      let code = source.code_unit_at(cursor).to_int()
+      let code = source[cursor].to_int()
       if code == 32 || code == 9 || code == 10 || code == 13 {
         cursor += 1
       } else {
         break
       }
     }
-    if cursor >= source.length() || source.code_unit_at(cursor).to_int() != 64 {
+    if cursor >= source.length() || source[cursor].to_int() != 64 {
       break
     }
     cursor += 1
@@ -1909,14 +1891,14 @@ fn parser_strip_statement_attributes(source : String) -> String {
       cursor += width
     }
     while cursor < source.length() {
-      let code = source.code_unit_at(cursor).to_int()
+      let code = source[cursor].to_int()
       if code == 32 || code == 9 || code == 10 || code == 13 {
         cursor += 1
       } else {
         break
       }
     }
-    if cursor < source.length() && source.code_unit_at(cursor).to_int() == 40 {
+    if cursor < source.length() && source[cursor].to_int() == 40 {
       let (end_, ok) = parser_skip_balanced_attribute_arguments(
         source,
         cursor + 1,

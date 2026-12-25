@@ -92,16 +92,16 @@ fn const_eval_lex(
   let tokens : Array[ConstEvalToken] = []
   let mut index = 0
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if const_eval_is_whitespace(code) {
       index += 1
       continue
     }
     if code == 47 &&
       index + 1 < source.length() &&
-      source.code_unit_at(index + 1).to_int() == 47 {
+      source[index + 1].to_int() == 47 {
       index += 2
-      while index < source.length() && source.code_unit_at(index).to_int() != 10 {
+      while index < source.length() && source[index].to_int() != 10 {
         index += 1
       }
       continue
@@ -152,8 +152,7 @@ fn const_eval_lex(
         index += 1
       }
       61 =>
-        if index + 1 < source.length() &&
-          source.code_unit_at(index + 1).to_int() == 61 {
+        if index + 1 < source.length() && source[index + 1].to_int() == 61 {
           tokens.push(EqualEqual)
           index += 2
         } else {
@@ -161,8 +160,7 @@ fn const_eval_lex(
           index += 1
         }
       33 =>
-        if index + 1 < source.length() &&
-          source.code_unit_at(index + 1).to_int() == 61 {
+        if index + 1 < source.length() && source[index + 1].to_int() == 61 {
           tokens.push(BangEqual)
           index += 2
         } else {
@@ -170,12 +168,11 @@ fn const_eval_lex(
           index += 1
         }
       60 =>
-        if index + 1 < source.length() &&
-          source.code_unit_at(index + 1).to_int() == 60 {
+        if index + 1 < source.length() && source[index + 1].to_int() == 60 {
           tokens.push(LeftShift)
           index += 2
         } else if index + 1 < source.length() &&
-          source.code_unit_at(index + 1).to_int() == 61 {
+          source[index + 1].to_int() == 61 {
           tokens.push(LessEqual)
           index += 2
         } else {
@@ -183,12 +180,11 @@ fn const_eval_lex(
           index += 1
         }
       62 =>
-        if index + 1 < source.length() &&
-          source.code_unit_at(index + 1).to_int() == 62 {
+        if index + 1 < source.length() && source[index + 1].to_int() == 62 {
           tokens.push(RightShift)
           index += 2
         } else if index + 1 < source.length() &&
-          source.code_unit_at(index + 1).to_int() == 61 {
+          source[index + 1].to_int() == 61 {
           tokens.push(GreaterEqual)
           index += 2
         } else {
@@ -196,8 +192,7 @@ fn const_eval_lex(
           index += 1
         }
       38 =>
-        if index + 1 < source.length() &&
-          source.code_unit_at(index + 1).to_int() == 38 {
+        if index + 1 < source.length() && source[index + 1].to_int() == 38 {
           tokens.push(AmpAmp)
           index += 2
         } else {
@@ -205,8 +200,7 @@ fn const_eval_lex(
           index += 1
         }
       124 =>
-        if index + 1 < source.length() &&
-          source.code_unit_at(index + 1).to_int() == 124 {
+        if index + 1 < source.length() && source[index + 1].to_int() == 124 {
           tokens.push(PipePipe)
           index += 2
         } else {
@@ -226,8 +220,7 @@ fn const_eval_lex(
         index += 1
       }
       45 =>
-        if index + 1 < source.length() &&
-          source.code_unit_at(index + 1).to_int() == 62 {
+        if index + 1 < source.length() && source[index + 1].to_int() == 62 {
           tokens.push(Arrow)
           index += 2
         } else {
@@ -251,9 +244,7 @@ fn const_eval_lex(
           let start = index
           index += 1
           while index < source.length() &&
-                const_eval_is_identifier_char(
-                  source.code_unit_at(index).to_int(),
-                ) {
+                const_eval_is_identifier_char(source[index].to_int()) {
             index += 1
           }
           tokens.push(Ident(source[start:index].to_owned()))
@@ -261,7 +252,7 @@ fn const_eval_lex(
           let start = index
           index += 1
           while index < source.length() &&
-                const_eval_is_number_char(source.code_unit_at(index).to_int()) {
+                const_eval_is_number_char(source[index].to_int()) {
             index += 1
           }
           tokens.push(Number(source[start:index].to_owned()))
@@ -1715,7 +1706,7 @@ fn ConstEvalBinaryOp::symbol(self : ConstEvalBinaryOp) -> String {
 fn const_eval_remove_underscores(text : String) -> String {
   let parts : Array[String] = []
   for i = 0; i < text.length(); i = i + 1 {
-    if text.code_unit_at(i).to_int() != 95 {
+    if text[i].to_int() != 95 {
       parts.push(text[i:i + 1].to_owned())
     }
   }
@@ -1824,7 +1815,7 @@ fn const_eval_parse_hex_float_literal(
   }
   let mut factor = 1.0 / 16.0
   for i = 0; i < fraction_text.length(); i = i + 1 {
-    let code = fraction_text.code_unit_at(i).to_int()
+    let code = fraction_text[i].to_int()
     if !const_eval_is_hex_digit(code) {
       raise Validation("invalid float literal `\{text}`")
     }

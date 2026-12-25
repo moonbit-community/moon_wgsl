@@ -149,7 +149,7 @@ fn compose_case_parse_positive_decimal(text : String) -> Int32 {
   guard text.length() > 0 else { abort(compose_case_usage()) }
   let mut value = 0
   for i in 0..<text.length() {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     guard code >= 48 && code <= 57 else { abort(compose_case_usage()) }
     value = value * 10 + code - 48
   }
@@ -194,8 +194,8 @@ fn compose_case_source_lines(source : String) -> Array[String] {
   let mut start = 0
   let mut i = 0
   while i < source.length() {
-    if source.code_unit_at(i).to_int() == 10 {
-      let end_ = if i > start && source.code_unit_at(i - 1).to_int() == 13 {
+    if source[i].to_int() == 10 {
+      let end_ = if i > start && source[i - 1].to_int() == 13 {
         i - 1
       } else {
         i
@@ -528,7 +528,7 @@ fn compose_case_bool_defines(names : Array[String]) -> Map[String, Bool] {
 fn compose_case_split_value_define(text : String) -> (String, String) {
   let mut index = 0
   while index < text.length() {
-    if text.code_unit_at(index).to_int() == 61 {
+    if text[index].to_int() == 61 {
       return (
         text[:index].to_owned().trim().to_owned(),
         text[index + 1:].to_owned().trim().to_owned(),
@@ -765,8 +765,8 @@ fn compose_case_glsl_rewrite_expr(expr : String) -> String {
   let mut i = 0
   while i < expr.length() {
     if i + 2 < expr.length() &&
-      expr.code_unit_at(i).to_int() == 58 &&
-      expr.code_unit_at(i + 1).to_int() == 58 {
+      expr[i].to_int() == 58 &&
+      expr[i + 1].to_int() == 58 {
       out.write_string("::")
       i = i + 2
       continue
@@ -776,10 +776,10 @@ fn compose_case_glsl_rewrite_expr(expr : String) -> String {
       i = i + 5
       continue
     }
-    if expr.code_unit_at(i).to_int() == 44 {
+    if expr[i].to_int() == 44 {
       out.write_string(", ")
       i = i + 1
-      while i < expr.length() && expr.code_unit_at(i).to_int() == 32 {
+      while i < expr.length() && expr[i].to_int() == 32 {
         i = i + 1
       }
       continue
@@ -813,7 +813,7 @@ fn compose_case_previous_non_space_code(
 ) -> Int32? {
   let mut i = before - 1
   while i >= 0 {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if code != 32 && code != 9 && code != 10 && code != 13 {
       return Some(code)
     }
@@ -826,7 +826,7 @@ fn compose_case_previous_non_space_code(
 fn compose_case_next_non_space_code(text : String, from : Int32) -> Int32? {
   let mut i = from
   while i < text.length() {
-    let code = text.code_unit_at(i).to_int()
+    let code = text[i].to_int()
     if code != 32 && code != 9 && code != 10 && code != 13 {
       return Some(code)
     }
@@ -840,7 +840,7 @@ fn compose_case_glsl_normalize_constructor_numbers(expr : String) -> String {
   let out = StringBuilder()
   let mut i = 0
   while i < expr.length() {
-    let code = expr.code_unit_at(i).to_int()
+    let code = expr[i].to_int()
     if !compose_case_is_ascii_digit_code(code) {
       out.write_string(expr[i:i + 1].to_owned())
       i = i + 1
@@ -849,7 +849,7 @@ fn compose_case_glsl_normalize_constructor_numbers(expr : String) -> String {
     let start = i
     let mut has_dot = false
     while i < expr.length() {
-      let current = expr.code_unit_at(i).to_int()
+      let current = expr[i].to_int()
       if compose_case_is_ascii_digit_code(current) {
         i = i + 1
         continue

@@ -55,17 +55,16 @@ fn import_parse_lex(source : String) -> ImportLexResult {
   let tokens : Array[(Token, Int32, Int32)] = []
   let mut index = 0
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 32 || code == 9 || code == 10 || code == 13 {
       index += 1
       continue
     }
     if code == 47 && index + 1 < source.length() {
-      let next = source.code_unit_at(index + 1).to_int()
+      let next = source[index + 1].to_int()
       if next == 47 {
         index += 2
-        while index < source.length() &&
-              source.code_unit_at(index).to_int() != 10 {
+        while index < source.length() && source[index].to_int() != 10 {
           index += 1
         }
         continue
@@ -74,8 +73,7 @@ fn import_parse_lex(source : String) -> ImportLexResult {
         index += 2
         let mut closed = false
         while index + 1 < source.length() {
-          if source.code_unit_at(index).to_int() == 42 &&
-            source.code_unit_at(index + 1).to_int() == 47 {
+          if source[index].to_int() == 42 && source[index + 1].to_int() == 47 {
             index += 2
             closed = true
             break
@@ -92,7 +90,7 @@ fn import_parse_lex(source : String) -> ImportLexResult {
       let start = index
       index += 1
       while index < source.length() &&
-            import_parse_is_identifier_char(source.code_unit_at(index).to_int()) {
+            import_parse_is_identifier_char(source[index].to_int()) {
         index += 1
       }
       let name = source[start:index].to_owned()
@@ -105,8 +103,7 @@ fn import_parse_lex(source : String) -> ImportLexResult {
         tokens.push((COMMA, index, index + 1))
         index += 1
       }
-      58 if index + 1 < source.length() &&
-        source.code_unit_at(index + 1).to_int() == 58 => {
+      58 if index + 1 < source.length() && source[index + 1].to_int() == 58 => {
         tokens.push((DOUBLE_COLON, index, index + 2))
         index += 2
       }

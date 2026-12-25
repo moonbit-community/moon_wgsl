@@ -102,7 +102,7 @@ pub impl @moon_wesl.Resolver for FileResolver with fn display_name(self, path) {
 fn trim_trailing_slash(path : String) -> String {
   let mut end = path.length()
   while end > 1 {
-    let code = path.code_unit_at(end - 1).to_int()
+    let code = path[end - 1].to_int()
     if code == 47 || code == 92 {
       end -= 1
     } else {
@@ -117,7 +117,7 @@ fn basename(path : String) -> String {
   let trimmed = trim_trailing_slash(path)
   let mut start = 0
   for index in 0..<trimmed.length() {
-    let code = trimmed.code_unit_at(index).to_int()
+    let code = trimmed[index].to_int()
     if code == 47 || code == 92 {
       start = index + 1
     }
@@ -130,7 +130,7 @@ fn without_extension(path : String) -> String {
   let trimmed = trim_trailing_slash(path)
   let mut dot = trimmed.length()
   for index in 0..<trimmed.length() {
-    let code = trimmed.code_unit_at(index).to_int()
+    let code = trimmed[index].to_int()
     if code == 47 || code == 92 {
       dot = trimmed.length()
     } else if code == 46 {

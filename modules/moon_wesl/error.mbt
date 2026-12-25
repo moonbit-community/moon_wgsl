@@ -108,11 +108,11 @@ fn diagnostic_line_start(source : String, line : Int32) -> Int32 {
   let mut current_line = 1
   let mut index = 0
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 13 {
       current_line += 1
       index += 1
-      if index < source.length() && source.code_unit_at(index).to_int() == 10 {
+      if index < source.length() && source[index].to_int() == 10 {
         index += 1
       }
       if current_line == line {
@@ -136,7 +136,7 @@ fn diagnostic_line_start(source : String, line : Int32) -> Int32 {
 fn diagnostic_line_end(source : String, line_start : Int32) -> Int32 {
   let mut index = line_start
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if diagnostic_is_newline(code) {
       return index
     }
@@ -396,7 +396,7 @@ pub fn Diagnostic::unmangle_with_mangler(
   let mut start = 0
   let mut index = 0
   while index < text.length() {
-    let code = text.code_unit_at(index).to_int()
+    let code = text[index].to_int()
     if diagnostic_is_identifier_char(code) {
       if start < index {
         parts.push(text[start:index].to_owned())
@@ -404,7 +404,7 @@ pub fn Diagnostic::unmangle_with_mangler(
       let ident_start = index
       index += 1
       while index < text.length() &&
-            diagnostic_is_identifier_char(text.code_unit_at(index).to_int()) {
+            diagnostic_is_identifier_char(text[index].to_int()) {
         index += 1
       }
       let ident = text[ident_start:index].to_owned()
@@ -459,7 +459,7 @@ fn diagnostic_parse_decimal_at(text : String, start : Int32) -> (Int32, Int32)? 
   let mut value = 0
   let mut saw_digit = false
   while index < text.length() {
-    let code = text.code_unit_at(index).to_int()
+    let code = text[index].to_int()
     if code < 48 || code > 57 {
       break
     }

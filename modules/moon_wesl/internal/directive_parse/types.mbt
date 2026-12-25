@@ -50,7 +50,7 @@ priv enum DirectiveLexResult {
 ///|
 fn directive_parse_skip_line_comment(source : String, index : Int32) -> Int32 {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() != 10 {
+  while cursor < source.length() && source[cursor].to_int() != 10 {
     cursor += 1
   }
   cursor
@@ -64,8 +64,8 @@ fn directive_parse_skip_block_comment(
   let mut cursor = index
   let mut depth = 1
   while cursor + 1 < source.length() {
-    let current = source.code_unit_at(cursor).to_int()
-    let next = source.code_unit_at(cursor + 1).to_int()
+    let current = source[cursor].to_int()
+    let next = source[cursor + 1].to_int()
     if current == 47 && next == 42 {
       depth += 1
       cursor += 2
@@ -88,13 +88,13 @@ fn directive_parse_skip_block_comment(
 fn directive_parse_skip_layout(source : String, index : Int32) -> (Int32, Bool) {
   let mut cursor = index
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 32 || code == 9 || code == 10 || code == 13 {
       cursor += 1
       continue
     }
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = directive_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -137,13 +137,13 @@ fn directive_parse_read_item(
   index : Int32,
 ) -> (String, Int32)? {
   if index >= source.length() ||
-    !directive_parse_is_identifier_start(source.code_unit_at(index).to_int()) {
+    !directive_parse_is_identifier_start(source[index].to_int()) {
     return None
   }
   let start = index
   let mut cursor = index + 1
   while cursor < source.length() &&
-        directive_parse_is_item_char(source.code_unit_at(cursor).to_int()) {
+        directive_parse_is_item_char(source[cursor].to_int()) {
     cursor += 1
   }
   Some((source[start:cursor].to_owned(), cursor))
@@ -159,7 +159,7 @@ fn directive_parse_skip_balanced(
   let mut cursor = index
   let mut depth = 1
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == open_code {
       depth += 1
     } else if code == close_code {
@@ -179,13 +179,13 @@ fn directive_parse_skip_attributes(
   index : Int32,
 ) -> (Int32, Bool) {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() == 64 {
+  while cursor < source.length() && source[cursor].to_int() == 64 {
     cursor += 1
     match directive_parse_read_item(source, cursor) {
       Some((_, end_)) => cursor = end_
       None => return (cursor, false)
     }
-    if cursor < source.length() && source.code_unit_at(cursor).to_int() == 40 {
+    if cursor < source.length() && source[cursor].to_int() == 40 {
       let (end_, ok) = directive_parse_skip_balanced(source, cursor + 1, 40, 41)
       if !ok {
         return (end_, false)
@@ -256,7 +256,7 @@ fn directive_parse_lex(source : String) -> DirectiveLexResult {
     if index >= source.length() {
       break
     }
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 40 {
       directive_parse_push(tokens, LEFT_PAREN, index, index + 1)
       index += 1

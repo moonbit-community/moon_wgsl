@@ -47,24 +47,24 @@ fn parse_wgsl_shader_def_references_at(
   let references : Array[WgslShaderDefReference] = []
   let mut i = 0
   while i < line.length() {
-    guard line.code_unit_at(i).to_int() == 35 else {
+    guard line[i].to_int() == 35 else {
       i = i + 1
       continue
     }
     let start = i
     let mut j = i + 1
     while j < line.length() &&
-          wgsl_regex_whitespace_code_point(line.code_unit_at(j).to_int()) {
+          wgsl_regex_whitespace_code_point(line[j].to_int()) {
       j = j + 1
     }
     guard j < line.length() else {
       i = i + 1
       continue
     }
-    if line.code_unit_at(j).to_int() == 123 {
+    if line[j].to_int() == 123 {
       let body_start = j + 1
       let mut k = body_start
-      while k < line.length() && line.code_unit_at(k).to_int() != 125 {
+      while k < line.length() && line[k].to_int() != 125 {
         k = k + 1
       }
       if k < line.length() {

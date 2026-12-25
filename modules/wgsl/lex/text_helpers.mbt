@@ -15,7 +15,7 @@
 ///|
 pub fn trim_trailing_semicolons(text : String) -> String {
   let mut out = wgsl_regex_trim_whitespace(text)
-  while out.length() > 0 && out.code_unit_at(out.length() - 1).to_int() == 59 { // ';'
+  while out.length() > 0 && out[out.length() - 1].to_int() == 59 { // ';'
     out = wgsl_regex_trim_whitespace(out[:out.length() - 1].to_owned())
   }
   out
@@ -68,8 +68,8 @@ pub fn source_lines(source : String) -> Array[String] {
   let mut start = 0
   let mut i = 0
   while i < source.length() {
-    if source.code_unit_at(i).to_int() == 10 {
-      let end_ = if i > start && source.code_unit_at(i - 1).to_int() == 13 {
+    if source[i].to_int() == 10 {
+      let end_ = if i > start && source[i - 1].to_int() == 13 {
         i - 1
       } else {
         i
@@ -90,8 +90,7 @@ pub fn split_last_identifier(text : String) -> (String, String)? {
   let mut found = -1
   let mut i = 0
   while i + 1 < text.length() {
-    if text.code_unit_at(i).to_int() == 58 &&
-      text.code_unit_at(i + 1).to_int() == 58 {
+    if text[i].to_int() == 58 && text[i + 1].to_int() == 58 {
       found = i
     }
     i = i + 1

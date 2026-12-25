@@ -42,7 +42,7 @@ priv enum TopLevelItemLexResult {
 ///|
 fn item_parse_skip_line_comment(source : String, index : Int32) -> Int32 {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() != 10 {
+  while cursor < source.length() && source[cursor].to_int() != 10 {
     cursor += 1
   }
   cursor
@@ -56,8 +56,8 @@ fn item_parse_skip_block_comment(
   let mut cursor = index
   let mut depth = 1
   while cursor + 1 < source.length() {
-    let current = source.code_unit_at(cursor).to_int()
-    let next = source.code_unit_at(cursor + 1).to_int()
+    let current = source[cursor].to_int()
+    let next = source[cursor + 1].to_int()
     if current == 47 && next == 42 {
       depth += 1
       cursor += 2
@@ -80,13 +80,13 @@ fn item_parse_skip_block_comment(
 fn item_parse_skip_trivia(source : String, index : Int32) -> (Int32, Bool) {
   let mut cursor = index
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 32 || code == 9 || code == 10 || code == 13 {
       cursor += 1
       continue
     }
     if code == 47 && cursor + 1 < source.length() {
-      let next = source.code_unit_at(cursor + 1).to_int()
+      let next = source[cursor + 1].to_int()
       if next == 47 {
         cursor = item_parse_skip_line_comment(source, cursor + 2)
         continue
@@ -135,9 +135,9 @@ fn item_parse_lex(source : String) -> TopLevelItemLexResult {
       }
       item_start = Some(index)
     }
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 47 && index + 1 < source.length() {
-      let next = source.code_unit_at(index + 1).to_int()
+      let next = source[index + 1].to_int()
       if next == 47 {
         index = item_parse_skip_line_comment(source, index + 2)
         continue
@@ -186,7 +186,7 @@ fn item_parse_lex(source : String) -> TopLevelItemLexResult {
           return LexFailed({ offset: after_trivia, incomplete: true, })
         }
         let end_offset = if after_trivia < source.length() &&
-          source.code_unit_at(after_trivia).to_int() == 59 {
+          source[after_trivia].to_int() == 59 {
           after_trivia + 1
         } else {
           index

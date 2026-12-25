@@ -20,7 +20,7 @@ fn normalize_scan_path(path : String) -> String {
   let parts : Array[String] = []
   let mut start = 0
   for i in 0..<trimmed.length() {
-    if trimmed.code_unit_at(i).to_int() == 92 {
+    if trimmed[i].to_int() == 92 {
       parts.push(trimmed[start:i].to_owned())
       start = i + 1
     }

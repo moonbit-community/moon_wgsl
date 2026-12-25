@@ -382,13 +382,10 @@ fn wgsl_ir_int64_literal_from_text(
   guard end > 0 else { raise UnsupportedExpression(text) }
   let mut value : Int64 = 0
   if end > 2 &&
-    body.code_unit_at(0).to_int() == 48 &&
-    (
-      body.code_unit_at(1).to_int() == 120 ||
-      body.code_unit_at(1).to_int() == 88
-    ) {
+    body[0].to_int() == 48 &&
+    (body[1].to_int() == 120 || body[1].to_int() == 88) {
     for i in 2..<end {
-      match wgsl_ir_hex_digit_value(body.code_unit_at(i).to_int()) {
+      match wgsl_ir_hex_digit_value(body[i].to_int()) {
         Some(digit) => value = value * 16 + digit.to_int64()
         None => raise UnsupportedExpression(text)
       }
@@ -396,7 +393,7 @@ fn wgsl_ir_int64_literal_from_text(
     return value
   }
   for i in 0..<end {
-    let code = body.code_unit_at(i).to_int()
+    let code = body[i].to_int()
     if code < 48 || code > 57 {
       raise UnsupportedExpression(text)
     }
@@ -410,7 +407,7 @@ fn wgsl_ir_integer_literal_without_suffix(text : String) -> String {
   if text.length() == 0 {
     return text
   }
-  let last = text.code_unit_at(text.length() - 1).to_int()
+  let last = text[text.length() - 1].to_int()
   if last == 105 || last == 73 || last == 117 || last == 85 {
     text[0:text.length() - 1].to_owned()
   } else {

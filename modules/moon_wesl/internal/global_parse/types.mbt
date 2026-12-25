@@ -72,7 +72,7 @@ fn global_parse_is_identifier_char(code : Int32) -> Bool {
 ///|
 fn global_parse_skip_line_comment(source : String, index : Int32) -> Int32 {
   let mut cursor = index
-  while cursor < source.length() && source.code_unit_at(cursor).to_int() != 10 {
+  while cursor < source.length() && source[cursor].to_int() != 10 {
     cursor += 1
   }
   cursor
@@ -86,8 +86,8 @@ fn global_parse_skip_block_comment(
   let mut cursor = index
   let mut depth = 1
   while cursor + 1 < source.length() {
-    let current = source.code_unit_at(cursor).to_int()
-    let next = source.code_unit_at(cursor + 1).to_int()
+    let current = source[cursor].to_int()
+    let next = source[cursor + 1].to_int()
     if current == 47 && next == 42 {
       depth += 1
       cursor += 2
@@ -116,7 +116,7 @@ fn global_parse_skip_balanced(
   let mut cursor = index
   let mut depth = 1
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == open_code {
       depth += 1
     } else if code == close_code {
@@ -139,7 +139,7 @@ fn global_parse_template(
   let mut cursor = index
   let mut depth = 1
   while cursor < source.length() {
-    let code = source.code_unit_at(cursor).to_int()
+    let code = source[cursor].to_int()
     if code == 60 {
       depth += 1
     } else if code == 62 {
@@ -177,13 +177,13 @@ fn global_parse_lex(source : String) -> GlobalLexResult {
   let mut index = 0
   let mut can_parse_var_template = false
   while index < source.length() {
-    let code = source.code_unit_at(index).to_int()
+    let code = source[index].to_int()
     if code == 32 || code == 9 || code == 10 || code == 13 {
       index += 1
       continue
     }
     if code == 47 && index + 1 < source.length() {
-      let next = source.code_unit_at(index + 1).to_int()
+      let next = source[index + 1].to_int()
       if next == 47 {
         index = global_parse_skip_line_comment(source, index + 2)
         continue
@@ -201,10 +201,10 @@ fn global_parse_lex(source : String) -> GlobalLexResult {
       let start = index
       index += 1
       while index < source.length() &&
-            global_parse_is_identifier_char(source.code_unit_at(index).to_int()) {
+            global_parse_is_identifier_char(source[index].to_int()) {
         index += 1
       }
-      if index < source.length() && source.code_unit_at(index).to_int() == 40 {
+      if index < source.length() && source[index].to_int() == 40 {
         let (end_, closed) = global_parse_skip_balanced(
           source,
           index + 1,
@@ -235,7 +235,7 @@ fn global_parse_lex(source : String) -> GlobalLexResult {
       let start = index
       index += 1
       while index < source.length() &&
-            global_parse_is_identifier_char(source.code_unit_at(index).to_int()) {
+            global_parse_is_identifier_char(source[index].to_int()) {
         index += 1
       }
       let name = source[start:index].to_owned()

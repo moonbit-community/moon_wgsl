@@ -397,7 +397,7 @@ fn wgsl_trim_fragment_bounds(
   let mut left = start
   let mut right = end_
   while left < right {
-    let code = text.code_unit_at(left).to_int()
+    let code = text[left].to_int()
     if wgsl_blankspace_code_point(code) {
       left = left + 1
       continue
@@ -405,7 +405,7 @@ fn wgsl_trim_fragment_bounds(
     break
   }
   while right > left {
-    let code = text.code_unit_at(right - 1).to_int()
+    let code = text[right - 1].to_int()
     if wgsl_blankspace_code_point(code) {
       right = right - 1
       continue

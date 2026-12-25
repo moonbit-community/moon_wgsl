@@ -49,7 +49,7 @@ fn preprocess_without_ascii_whitespace(
   }
   let mut normalized = ""
   for i in 0..<output.preprocessed_source.length() {
-    let code = output.preprocessed_source.code_unit_at(i).to_int()
+    let code = output.preprocessed_source[i].to_int()
     if code != 9 && code != 10 && code != 13 && code != 32 {
       normalized = normalized + output.preprocessed_source[i:i + 1].to_owned()
     }
