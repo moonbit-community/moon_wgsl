@@ -13,11 +13,11 @@
 // limitations under the License.
 
 ///|
-pub struct Composer {
-  priv module_sets : Map[String, ComposableModuleDefinition]
-  priv registry : WgslSourceRegistry
-  priv composable_module_registry_paths : Map[String, String]
-  priv processed_module_cache : Map[String, WgslProcessedComposeModule]
+struct Composer {
+  module_sets : Map[String, ComposableModuleDefinition]
+  registry : WgslSourceRegistry
+  composable_module_registry_paths : Map[String, String]
+  processed_module_cache : Map[String, WgslProcessedComposeModule]
 }
 
 ///|

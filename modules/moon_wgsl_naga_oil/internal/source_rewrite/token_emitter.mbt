@@ -1,8 +1,8 @@
 ///|
-pub struct WgslTokenReplacement {
-  priv start : Int32
-  priv end : Int32
-  priv replacement : String
+struct WgslTokenReplacement {
+  start : Int32
+  end : Int32
+  replacement : String
 }
 
 ///|

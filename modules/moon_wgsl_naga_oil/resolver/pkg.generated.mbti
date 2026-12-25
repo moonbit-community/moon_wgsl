@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/moon_wgsl_naga_oil/resolver"
 
 import {
@@ -19,9 +19,7 @@ pub fn resolve_wgsl_import_module_in_registry(WgslSourceRegistry, String, Map[St
 // Errors
 
 // Types and methods
-pub struct WgslSourceRegistry {
-  // private fields
-}
+type WgslSourceRegistry
 pub fn WgslSourceRegistry::analyze_source_files(Self, Array[@contract.WgslSourceFile]) -> Array[@contract.WgslDiagnostic]
 pub fn WgslSourceRegistry::candidate_rel_paths_for_module_path(Self, String) -> Array[String]
 pub fn WgslSourceRegistry::clear(Self) -> Unit

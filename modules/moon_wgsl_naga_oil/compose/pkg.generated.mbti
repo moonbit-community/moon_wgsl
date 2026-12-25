@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/moon_wgsl_naga_oil/compose"
 
 import {
@@ -35,18 +35,14 @@ pub(all) suberror ComposerError {
 pub fn ComposerError::message(Self) -> String
 
 // Types and methods
-pub struct ComposableModuleDefinition {
-  // private fields
-}
+type ComposableModuleDefinition
 pub fn ComposableModuleDefinition::all_imports_is_empty(Self) -> Bool
 pub fn ComposableModuleDefinition::contains_effective_def(Self, String) -> Bool
 pub fn ComposableModuleDefinition::imports_module(Self, String) -> Bool
 pub fn ComposableModuleDefinition::name(Self) -> String
 pub fn ComposableModuleDefinition::shader_def(Self, String) -> @contract.ShaderDefValue?
 
-pub struct Composer {
-  // private fields
-}
+type Composer
 pub fn Composer::add_composable_module(Self, @contract.ComposableModuleDescriptor) -> ComposableModuleDefinition raise ComposerError
 pub fn Composer::clear_sources(Self) -> Unit
 pub fn Composer::compose_wgsl(Self, String, @contract.WgslComposeOptions) -> String raise ComposerError
@@ -67,9 +63,7 @@ pub fn Composer::trace_naga_oil_writer_function_plan(Self, String, @contract.Wgs
 pub fn Composer::trace_naga_oil_writer_module_plan(Self, String, @contract.WgslComposeOptions) -> String raise ComposerError
 
 #derive(Eq, @debug.Debug)
-pub struct WgslComposeAliasFinalNameEntry {
-  // private fields
-}
+type WgslComposeAliasFinalNameEntry
 pub fn WgslComposeAliasFinalNameEntry::equal(Self, Self) -> Bool
 pub fn WgslComposeAliasFinalNameEntry::final_name(Self) -> String
 pub fn WgslComposeAliasFinalNameEntry::identity(Self) -> @contract.WgslComposeAliasSymbolIdentity
@@ -77,9 +71,7 @@ pub fn WgslComposeAliasFinalNameEntry::not_equal(Self, Self) -> Bool
 pub fn WgslComposeAliasFinalNameEntry::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub struct WgslComposeCanonicalFinalNameEntry {
-  // private fields
-}
+type WgslComposeCanonicalFinalNameEntry
 pub fn WgslComposeCanonicalFinalNameEntry::equal(Self, Self) -> Bool
 pub fn WgslComposeCanonicalFinalNameEntry::final_name(Self) -> String
 pub fn WgslComposeCanonicalFinalNameEntry::identity(Self) -> @contract.WgslComposeSymbolIdentity
@@ -98,9 +90,7 @@ pub fn WgslComposeDeclarationKind::equal(Self, Self) -> Bool
 pub fn WgslComposeDeclarationKind::not_equal(Self, Self) -> Bool
 pub fn WgslComposeDeclarationKind::to_repr(Self) -> @debug.Repr
 
-pub struct WgslComposeFinalNameTable {
-  // private fields
-}
+type WgslComposeFinalNameTable
 pub fn WgslComposeFinalNameTable::WgslComposeFinalNameTable() -> Self
 pub fn WgslComposeFinalNameTable::alias_entries(Self) -> Array[WgslComposeAliasFinalNameEntry]
 pub fn WgslComposeFinalNameTable::alias_entries_for_scope(Self, String, String) -> Array[WgslComposeAliasFinalNameEntry]
@@ -112,9 +102,7 @@ pub fn WgslComposeFinalNameTable::canonical_get(Self, @contract.WgslComposeSymbo
 pub fn WgslComposeFinalNameTable::canonical_set(Self, @contract.WgslComposeSymbolIdentity, String) -> Unit
 
 #derive(Eq, @debug.Debug)
-pub struct WgslComposeImportArenaEvent {
-  // private fields
-}
+type WgslComposeImportArenaEvent
 pub fn WgslComposeImportArenaEvent::WgslComposeImportArenaEvent(Int32, String, String, String, String, Array[String], WgslComposeImportEdgeKind, Array[WgslComposeImportArenaSymbol]) -> Self
 pub fn WgslComposeImportArenaEvent::alias_name(Self) -> String
 pub fn WgslComposeImportArenaEvent::equal(Self, Self) -> Bool
@@ -130,9 +118,7 @@ pub fn WgslComposeImportArenaEvent::target_rel_path(Self) -> String
 pub fn WgslComposeImportArenaEvent::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub struct WgslComposeImportArenaSymbol {
-  // private fields
-}
+type WgslComposeImportArenaSymbol
 pub fn WgslComposeImportArenaSymbol::WgslComposeImportArenaSymbol(WgslComposeDeclarationKind, String, String, source_decl_rank? : Int32, source_order_rank? : Int32) -> Self
 pub fn WgslComposeImportArenaSymbol::equal(Self, Self) -> Bool
 pub fn WgslComposeImportArenaSymbol::generated_symbol_name(Self) -> String
@@ -144,9 +130,7 @@ pub fn WgslComposeImportArenaSymbol::source_symbol_name(Self) -> String
 pub fn WgslComposeImportArenaSymbol::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub struct WgslComposeImportEdge {
-  // private fields
-}
+type WgslComposeImportEdge
 pub fn WgslComposeImportEdge::WgslComposeImportEdge(String, String, String, String, String, WgslComposeImportEdgeKind) -> Self
 pub fn WgslComposeImportEdge::equal(Self, Self) -> Bool
 pub fn WgslComposeImportEdge::key(Self) -> String
@@ -164,9 +148,7 @@ pub fn WgslComposeImportEdgeKind::key(Self) -> String
 pub fn WgslComposeImportEdgeKind::not_equal(Self, Self) -> Bool
 pub fn WgslComposeImportEdgeKind::to_repr(Self) -> @debug.Repr
 
-pub struct WgslComposeLinkGraph {
-  // private fields
-}
+type WgslComposeLinkGraph
 pub fn WgslComposeLinkGraph::WgslComposeLinkGraph() -> Self
 pub fn WgslComposeLinkGraph::contains_reachable_symbol(Self, @contract.WgslComposeSymbolIdentity) -> Bool
 pub fn WgslComposeLinkGraph::import_arena_event_count(Self) -> Int32
@@ -180,9 +162,7 @@ pub fn WgslComposeLinkGraph::record_reachable_symbol(Self, @contract.WgslCompose
 pub fn WgslComposeLinkGraph::record_symbol(Self, @contract.WgslComposeSymbolIdentity) -> Unit
 
 #derive(Eq, @debug.Debug)
-pub struct WgslComposeSymbolNode {
-  // private fields
-}
+type WgslComposeSymbolNode
 pub fn WgslComposeSymbolNode::equal(Self, Self) -> Bool
 pub fn WgslComposeSymbolNode::identity(Self) -> @contract.WgslComposeSymbolIdentity
 pub fn WgslComposeSymbolNode::not_equal(Self, Self) -> Bool

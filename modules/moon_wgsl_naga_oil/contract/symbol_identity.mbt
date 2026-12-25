@@ -1,17 +1,17 @@
 ///|
 #derive(Eq, Debug)
-pub struct WgslComposeSymbolIdentity {
-  priv rel_path : String
-  priv original_name : String
-  priv key : String
+struct WgslComposeSymbolIdentity {
+  rel_path : String
+  original_name : String
+  key : String
 }
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslComposeAliasSymbolIdentity {
-  priv alias_name : String
-  priv symbol : WgslComposeSymbolIdentity
-  priv key : String
+struct WgslComposeAliasSymbolIdentity {
+  alias_name : String
+  symbol : WgslComposeSymbolIdentity
+  key : String
 }
 
 ///|

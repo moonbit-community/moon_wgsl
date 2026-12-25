@@ -13,10 +13,10 @@
 // limitations under the License.
 
 ///|
-pub struct WgslSourceRegistry {
-  priv rel_to_source_ref : Ref[Map[String, String]]
-  priv module_to_rel_ref : Ref[Map[String, String]]
-  priv module_to_rels_ref : Ref[Map[String, Array[String]]]
+struct WgslSourceRegistry {
+  rel_to_source_ref : Ref[Map[String, String]]
+  module_to_rel_ref : Ref[Map[String, String]]
+  module_to_rels_ref : Ref[Map[String, Array[String]]]
 }
 
 ///|

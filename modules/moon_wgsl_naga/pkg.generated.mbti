@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/moon_wgsl_naga"
 
 import {
@@ -28,9 +28,7 @@ pub suberror WgslNagaPipelineError {
 pub fn WgslNagaPipelineError::message(Self) -> String
 
 // Types and methods
-pub struct WgslNagaComposeContext {
-  // private fields
-}
+type WgslNagaComposeContext
 pub fn WgslNagaComposeContext::empty() -> Self
 pub fn WgslNagaComposeContext::from_import_graph(Array[WgslNagaGeneratedImportProvenance], Array[WgslNagaImportArenaEvent], root_visible_rel_path? : String) -> Self
 
@@ -77,9 +75,7 @@ pub fn WgslNagaGeneratedImportProvenanceKind::not_equal(Self, Self) -> Bool
 pub fn WgslNagaGeneratedImportProvenanceKind::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub struct WgslNagaImportArenaEvent {
-  // private fields
-}
+type WgslNagaImportArenaEvent
 pub fn WgslNagaImportArenaEvent::WgslNagaImportArenaEvent(Int32, String, String, String, String, Array[String], WgslNagaImportEdgeKind, Array[WgslNagaImportArenaSymbol]) -> Self
 pub fn WgslNagaImportArenaEvent::alias_name(Self) -> String
 pub fn WgslNagaImportArenaEvent::equal(Self, Self) -> Bool
@@ -94,9 +90,7 @@ pub fn WgslNagaImportArenaEvent::target_rel_path(Self) -> String
 pub fn WgslNagaImportArenaEvent::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub struct WgslNagaImportArenaSymbol {
-  // private fields
-}
+type WgslNagaImportArenaSymbol
 pub fn WgslNagaImportArenaSymbol::WgslNagaImportArenaSymbol(WgslNagaDeclarationKind, String, String, source_decl_rank? : Int32, source_order_rank? : Int32) -> Self
 pub fn WgslNagaImportArenaSymbol::equal(Self, Self) -> Bool
 pub fn WgslNagaImportArenaSymbol::generated_symbol_name(Self) -> String

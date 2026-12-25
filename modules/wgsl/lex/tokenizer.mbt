@@ -24,12 +24,12 @@ priv enum WgslTokenKind {
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslToken {
-  priv kind : WgslTokenKind
-  priv text : String
-  priv code : Int32
-  priv pos : Int32
-  priv end : Int32
+struct WgslToken {
+  kind : WgslTokenKind
+  text : String
+  code : Int32
+  pos : Int32
+  end : Int32
 }
 
 ///|

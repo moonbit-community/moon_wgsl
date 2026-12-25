@@ -80,12 +80,12 @@ pub fn WgslNagaGeneratedImportProvenance::generated_symbol_name(
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslNagaImportArenaSymbol {
-  priv kind : WgslNagaDeclarationKind
-  priv source_symbol_name : String
-  priv generated_symbol_name : String
-  priv source_decl_rank : Int32
-  priv source_order_rank : Int32
+struct WgslNagaImportArenaSymbol {
+  kind : WgslNagaDeclarationKind
+  source_symbol_name : String
+  generated_symbol_name : String
+  source_decl_rank : Int32
+  source_order_rank : Int32
 }
 
 ///|
@@ -142,15 +142,15 @@ pub fn WgslNagaImportArenaSymbol::source_order_rank(
 
 ///|
 #derive(Eq, Debug)
-pub struct WgslNagaImportArenaEvent {
-  priv sequence : Int32
-  priv importer_rel_path : String
-  priv target_rel_path : String
-  priv module_path : String
-  priv alias_name : String
-  priv item_names : Array[String]
-  priv kind : WgslNagaImportEdgeKind
-  priv generated_symbols : Array[WgslNagaImportArenaSymbol]
+struct WgslNagaImportArenaEvent {
+  sequence : Int32
+  importer_rel_path : String
+  target_rel_path : String
+  module_path : String
+  alias_name : String
+  item_names : Array[String]
+  kind : WgslNagaImportEdgeKind
+  generated_symbols : Array[WgslNagaImportArenaSymbol]
 }
 
 ///|

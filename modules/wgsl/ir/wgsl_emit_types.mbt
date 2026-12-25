@@ -3,12 +3,12 @@
 ///
 /// Callers supply only writer-owned name/expression lookups and the two byte
 /// spelling choices that cannot be derived from semantic IR.
-pub struct WgslIrTypeSpelling {
-  priv shader_module : Module
-  priv final_type_name : (Handle) -> String?
-  priv global_expression : (Handle) -> String?
-  priv elide_storage_pointer_read_access : Bool
-  priv storage_texture_type_argument_separator : String
+struct WgslIrTypeSpelling {
+  shader_module : Module
+  final_type_name : (Handle) -> String?
+  global_expression : (Handle) -> String?
+  elide_storage_pointer_read_access : Bool
+  storage_texture_type_argument_separator : String
 }
 
 ///|

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/moon_wgsl_naga_oil/internal/source_rewrite"
 
 import {
@@ -17,9 +17,7 @@ pub fn tokenize_wgsl_absolute_source(String) -> Array[@lex.WgslToken]
 // Errors
 
 // Types and methods
-pub struct WgslTokenReplacement {
-  // private fields
-}
+type WgslTokenReplacement
 pub fn WgslTokenReplacement::WgslTokenReplacement(Int32, Int32, String) -> Self
 
 // Type aliases

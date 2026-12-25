@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Milky2018/moon_wgsl_naga_oil/internal/import_substitution"
 
 import {
@@ -15,9 +15,7 @@ pub suberror WgslImportSubstitutionError {
 }
 
 // Types and methods
-pub struct WgslImportSubstitutionState {
-  // private fields
-}
+type WgslImportSubstitutionState
 pub fn WgslImportSubstitutionState::declare_imports(Self, String) -> Unit raise @import_syntax.ParseImportsError
 pub fn WgslImportSubstitutionState::default() -> Self
 pub fn WgslImportSubstitutionState::rewrite_source(Self, String, Int32, Array[@contract.ImportDefWithOffset], Bool) -> String raise WgslImportSubstitutionError

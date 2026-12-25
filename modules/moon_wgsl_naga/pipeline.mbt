@@ -38,10 +38,10 @@ pub(all) struct WgslNagaPipelineOptions {
 }
 
 ///|
-pub struct WgslNagaComposeContext {
-  priv generated_import_provenance : Array[WgslNagaGeneratedImportProvenance]
-  priv import_arena_events : Array[WgslNagaImportArenaEvent]
-  priv root_visible_rel_path : String
+struct WgslNagaComposeContext {
+  generated_import_provenance : Array[WgslNagaGeneratedImportProvenance]
+  import_arena_events : Array[WgslNagaImportArenaEvent]
+  root_visible_rel_path : String
 }
 
 ///|

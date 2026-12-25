@@ -13,11 +13,11 @@
 // limitations under the License.
 
 ///|
-pub struct ComposableModuleDefinition {
-  priv name : String
-  priv shader_defs : Map[String, ShaderDefValue]
-  priv effective_defs : Array[String]
-  priv all_imports : @set.Set[String]
+struct ComposableModuleDefinition {
+  name : String
+  shader_defs : Map[String, ShaderDefValue]
+  effective_defs : Array[String]
+  all_imports : @set.Set[String]
 }
 
 ///|

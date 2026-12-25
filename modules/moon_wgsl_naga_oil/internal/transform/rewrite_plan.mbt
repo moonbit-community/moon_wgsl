@@ -13,10 +13,10 @@
 // limitations under the License.
 
 ///|
-pub struct WgslReferenceRewritePlan {
-  priv bindings : Array[WgslReferenceRewriteBinding]
-  priv bindings_by_reference : Map[String, Array[WgslReferenceRewriteBinding]]
-  priv virtual_overrides : Array[WgslVirtualOverrideRewriteBinding]
+struct WgslReferenceRewritePlan {
+  bindings : Array[WgslReferenceRewriteBinding]
+  bindings_by_reference : Map[String, Array[WgslReferenceRewriteBinding]]
+  virtual_overrides : Array[WgslVirtualOverrideRewriteBinding]
 }
 
 ///|

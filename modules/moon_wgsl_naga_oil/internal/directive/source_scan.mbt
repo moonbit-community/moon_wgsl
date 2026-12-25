@@ -8,10 +8,10 @@ pub enum WgslDirectiveScanItemKind {
 
 ///|
 #derive(Debug)
-pub struct WgslDirectiveScanSource {
-  priv start : Int32
-  priv original_text : String
-  priv cleaned_text : String
+struct WgslDirectiveScanSource {
+  start : Int32
+  original_text : String
+  cleaned_text : String
 }
 
 ///|
@@ -44,9 +44,9 @@ pub fn WgslDirectiveScanSource::cleaned_text(
 
 ///|
 #derive(Debug)
-pub struct WgslDirectiveScanItem {
-  priv kind : WgslDirectiveScanItemKind
-  priv source : WgslDirectiveScanSource
+struct WgslDirectiveScanItem {
+  kind : WgslDirectiveScanItemKind
+  source : WgslDirectiveScanSource
 }
 
 ///|
