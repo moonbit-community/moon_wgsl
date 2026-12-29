@@ -1,0 +1,301 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+priv struct DifferentialRow {
+  id : String
+  category : String
+  checks : String
+  notes : String
+}
+
+///|
+priv suberror GateError {
+  GateError(String)
+}
+
+///|
+fn fail(message : String) -> Unit raise GateError {
+  raise GateError("WGSL differential generated gate failed: " + message)
+}
+
+///|
+fn parent_dir(path : String) -> String? {
+  let trimmed = if path.length() > 1 && path.has_suffix("/") {
+    path[:path.length() - 1].to_owned()
+  } else {
+    path
+  }
+  let mut last_slash = -1
+  for i = 0; i < trimmed.length(); i = i + 1 {
+    if trimmed.code_unit_at(i).to_int() == 47 {
+      last_slash = i
+    }
+  }
+  if last_slash < 0 {
+    None
+  } else if last_slash == 0 {
+    if trimmed == "/" {
+      None
+    } else {
+      Some("/")
+    }
+  } else {
+    Some(trimmed[:last_slash].to_owned())
+  }
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @env.current_dir().unwrap_or(".")
+  while true {
+    if @fs.exists(dir + "/moon.work") {
+      return dir
+    }
+    match parent_dir(dir) {
+      Some(parent) if parent != dir => dir = parent
+      _ => return "."
+    }
+  }
+  "."
+}
+
+///|
+fn resolve_path(repo_root : String, path : String) -> String {
+  if path.has_prefix("/") {
+    path
+  } else {
+    repo_root + "/" + path
+  }
+}
+
+///|
+async fn parse_rows(manifest_path : String) -> Array[DifferentialRow] {
+  let text = @fs.read_text(manifest_path)
+  let rows : Array[DifferentialRow] = []
+  for raw_line in text.split("\n") {
+    let line = raw_line.trim_end(chars="\r").to_owned()
+    if line == "" {
+      continue
+    }
+    let fields : Array[String] = []
+    for part in line.split("\t") {
+      fields.push(part.to_owned())
+    }
+    if fields.length() == 0 ||
+      fields[0] == "" ||
+      fields[0].has_prefix("#") ||
+      fields[0] == "id" {
+      continue
+    }
+    if fields.length() < 5 {
+      raise GateError(
+        "manifest row has " +
+        fields.length().to_string() +
+        " field(s), expected 5: " +
+        line,
+      )
+    }
+    rows.push({
+      id: fields[0],
+      category: fields[1],
+      checks: fields[3],
+      notes: fields[4],
+    })
+  }
+  rows
+}
+
+///|
+async fn run_generator(
+  repo_root : String,
+  generator : String,
+  arg : String,
+) -> String {
+  let result = @process.run(
+    "moon",
+    ["run", "--target", "wasm", generator, "--", arg],
+    cwd=repo_root,
+    stdout=Collect,
+    stderr=Inherit,
+    accepted_exit_code=fn(code) { code == 0 },
+  )
+  result.stdout_text()
+}
+
+///|
+async fn assert_tokens(
+  id : String,
+  emitted_path : String,
+  checks : String,
+) -> Unit {
+  if checks == "-" || checks == "" {
+    return
+  }
+  let text = @fs.read_text(emitted_path)
+  for token_view in checks.split(",") {
+    let token = token_view.to_owned()
+    if token == "" {
+      continue
+    }
+    if !text.contains(token) {
+      fail("case " + id + " emitted WGSL lost required token: " + token)
+    }
+  }
+}
+
+///|
+async fn run_differential_gate(repo_root : String, tmpdir : String) -> Unit {
+  let manifest_rel = match
+    @env.get_env_var("WGSL_DIFFERENTIAL_GENERATED_MANIFEST") {
+    Some(v) if v != "" => v
+    _ => "testdata/wgsl_differential_generated_manifest.tsv"
+  }
+  let generator = match
+    @env.get_env_var("WGSL_DIFFERENTIAL_GENERATED_GENERATOR") {
+    Some(v) if v != "" => v
+    _ => "tools/generate_wgsl_differential_case.mbtx"
+  }
+  let manifest_path = resolve_path(repo_root, manifest_rel)
+  let generator_path = resolve_path(repo_root, generator)
+  if !@fs.exists(manifest_path) {
+    fail("missing manifest: " + manifest_rel)
+  }
+  if !@fs.exists(generator_path) {
+    fail("missing generator: " + generator)
+  }
+
+  let rows = parse_rows(manifest_path)
+  let manifest_ids : Array[String] = []
+  for row in rows {
+    manifest_ids.push(row.id)
+  }
+  manifest_ids.sort()
+
+  let gen_list_output = run_generator(repo_root, generator, "--list")
+  let generator_ids : Array[String] = []
+  for raw_line in gen_list_output.split("\n") {
+    let line = raw_line.trim().to_owned()
+    if line != "" {
+      generator_ids.push(line)
+    }
+  }
+  generator_ids.sort()
+
+  if generator_ids != manifest_ids {
+    let gen_set : Map[String, Bool] = Map([])
+    let man_set : Map[String, Bool] = Map([])
+    for id in generator_ids {
+      gen_set[id] = true
+    }
+    for id in manifest_ids {
+      man_set[id] = true
+    }
+    for id in generator_ids {
+      if !man_set.contains(id) {
+        @stdio.stderr.text.write("- " + id + "\n")
+      }
+    }
+    for id in manifest_ids {
+      if !gen_set.contains(id) {
+        @stdio.stderr.text.write("+ " + id + "\n")
+      }
+    }
+    fail("generated differential manifest and generator case ids diverged")
+  }
+
+  let mut case_count = 0
+  let categories : Map[String, Bool] = Map([])
+  for row in rows {
+    if row.category == "" || row.category == "-" {
+      fail("case " + row.id + " must have a coverage category")
+    }
+    if row.notes == "" {
+      fail("case " + row.id + " must have notes")
+    }
+    let source = tmpdir + "/" + row.id + ".source.wgsl"
+    let emitted = tmpdir + "/" + row.id + ".emitted.wgsl"
+    let parse_out = tmpdir + "/" + row.id + ".parse.out"
+    println("== WGSL generated differential: " + row.id + " ==")
+    let generated_source = run_generator(repo_root, generator, row.id)
+    @fs.write_text(source, generated_source, create_mode=CreateOrTruncate)
+    ignore(
+      @process.run(
+        "moon",
+        [
+          "run", "tools/ir_roundtrip", "--", "--input", source, "--output", emitted,
+        ],
+        cwd=repo_root,
+        stdout=Discard,
+        stderr=Inherit,
+        accepted_exit_code=fn(code) { code == 0 },
+      ),
+    )
+    ignore(
+      @process.run(
+        "moon",
+        [
+          "run", "tools/ir_roundtrip", "--", "--mode", "parse", "--input", emitted,
+          "--output", parse_out,
+        ],
+        cwd=repo_root,
+        stdout=Discard,
+        stderr=Inherit,
+        accepted_exit_code=fn(code) { code == 0 },
+      ),
+    )
+    assert_tokens(row.id, emitted, row.checks)
+    categories[row.category] = true
+    case_count = case_count + 1
+  }
+
+  if case_count == 0 {
+    fail("manifest contains no generated differential cases")
+  }
+  let required_categories : Array[String] = [
+    "builtin", "control-flow", "entry", "expression", "layout", "literal", "pointer",
+    "resource", "statement", "type",
+  ]
+  for required_category in required_categories {
+    if !categories.contains(required_category) {
+      fail(
+        "manifest has no generated differential case in category: " +
+        required_category,
+      )
+    }
+  }
+  println(
+    "WGSL generated differential gate passed: cases=" + case_count.to_string(),
+  )
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let tmpdir = @fs.tmpdir(prefix="moon_wgsl_differential_generated_")
+  let err : Error? = try {
+    run_differential_gate(repo_root, tmpdir)
+    None
+  } catch {
+    e => Some(e)
+  }
+  @fs.remove(tmpdir, recursive=true, allow_missing=true)
+  match err {
+    None => ()
+    Some(GateError(msg)) => {
+      @stdio.stderr.text.write(msg + "\n")
+      @env.exit(1)
+    }
+    Some(@process.CommandFailed(code, ..) as e) => {
+      @stdio.stderr.text.write(e.to_string() + "\n")
+      @env.exit(if code != 0 { code } else { 1 })
+    }
+    Some(e) => raise e
+  }
+}

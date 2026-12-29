@@ -1,0 +1,169 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn fail(message : String) -> Unit {
+  @stdio.stderr.text.write(
+    "documentation freshness check failed: " + message + "\n",
+  )
+  @env.exit(1)
+}
+
+///|
+fn parent_dir(path : String) -> String? {
+  let trimmed = if path.length() > 1 && path.has_suffix("/") {
+    path[:path.length() - 1].to_owned()
+  } else {
+    path
+  }
+  let mut last_slash = -1
+  for i = 0; i < trimmed.length(); i = i + 1 {
+    if trimmed.code_unit_at(i).to_int() == 47 {
+      last_slash = i
+    }
+  }
+  if last_slash < 0 {
+    None
+  } else if last_slash == 0 {
+    if trimmed == "/" {
+      None
+    } else {
+      Some("/")
+    }
+  } else {
+    Some(trimmed[:last_slash].to_owned())
+  }
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @env.current_dir().unwrap_or(".")
+  while true {
+    if @fs.exists(dir + "/moon.work") {
+      return dir
+    }
+    match parent_dir(dir) {
+      Some(parent) if parent != dir => dir = parent
+      _ => return "."
+    }
+  }
+  "."
+}
+
+///|
+async fn manifest_version(repo_root : String, rel_path : String) -> String {
+  let full_path = repo_root + "/" + rel_path
+  let text = @fs.read_text(full_path)
+  for line_view in text.split("\n") {
+    let line = line_view.trim_end(chars="\r").to_owned()
+    match line.strip_prefix("version = \"") {
+      Some(rest) =>
+        match rest.strip_suffix("\"") {
+          Some(version) if version.length() > 0 && !version.contains("\"") =>
+            return version.to_owned()
+          _ => ()
+        }
+      None => ()
+    }
+  }
+  fail("missing version in " + rel_path)
+  ""
+}
+
+///|
+async fn module_version(repo_root : String, mod_name : String) -> String {
+  manifest_version(repo_root, "modules/" + mod_name + "/moon.mod")
+}
+
+///|
+async fn manifest_dependency_version(
+  repo_root : String,
+  rel_path : String,
+  pkg_name : String,
+) -> String {
+  let full_path = repo_root + "/" + rel_path
+  let text = @fs.read_text(full_path)
+  let needle = "\"" + pkg_name + "@"
+  match text.find(needle) {
+    Some(pos) => {
+      let start = pos + needle.length()
+      let rest = text[start:].to_owned()
+      match rest.find("\"") {
+        Some(end_idx) if end_idx > 0 => return rest[:end_idx].to_owned()
+        _ => ()
+      }
+    }
+    None => ()
+  }
+  fail("missing dependency " + pkg_name + " in " + rel_path)
+  ""
+}
+
+///|
+async fn check_tools_manifest_freshness(
+  repo_root : String,
+  release : String,
+) -> Unit {
+  let rel_path = "tools/moon.mod"
+  let version = manifest_version(repo_root, rel_path)
+  if version != release {
+    fail(
+      "tools/moon.mod version is stale: expected " +
+      release +
+      ", found " +
+      version,
+    )
+  }
+  for pkg_name in ["Milky2018/wgsl", "Milky2018/moon_wgsl_naga_oil"] {
+    let dep_version = manifest_dependency_version(repo_root, rel_path, pkg_name)
+    if dep_version != release {
+      fail(
+        "tools/moon.mod dependency " +
+        pkg_name +
+        " is stale: expected " +
+        release +
+        ", found " +
+        dep_version,
+      )
+    }
+  }
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let release = module_version(repo_root, "moon_wgsl")
+  for mod_name in ["wgsl", "moon_wgsl_naga", "moon_wgsl_naga_oil"] {
+    let other = module_version(repo_root, mod_name)
+    if other != release {
+      fail(
+        "workspace module versions are not synchronized: moon_wgsl=" +
+        release +
+        ", " +
+        mod_name +
+        "=" +
+        other,
+      )
+    }
+  }
+  check_tools_manifest_freshness(repo_root, release)
+
+  let wesl_version = module_version(repo_root, "moon_wesl")
+  let wesl_dependency = manifest_dependency_version(
+    repo_root, "tools/moon.mod", "Milky2018/moon_wesl",
+  )
+  if wesl_dependency != wesl_version {
+    fail(
+      "tools/moon.mod dependency Milky2018/moon_wesl is stale: expected " +
+      wesl_version +
+      ", found " +
+      wesl_dependency,
+    )
+  }
+  println("documentation freshness checks passed")
+}

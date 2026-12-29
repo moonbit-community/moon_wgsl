@@ -1,0 +1,579 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+priv struct CoverageRow {
+  builtin : String
+  category : String
+  corpus_id : String
+  required_stage : String
+  token : String
+  notes : String
+}
+
+///|
+priv struct CorpusInfo {
+  kind : String
+  input : String
+  stages : String
+}
+
+///|
+priv suberror GateError {
+  GateError(String)
+}
+
+///|
+fn fail(message : String) -> Unit raise GateError {
+  raise GateError("WGSL builtin coverage failed: " + message)
+}
+
+///|
+fn parent_dir(path : String) -> String? {
+  let trimmed = if path.length() > 1 && path.has_suffix("/") {
+    path[:path.length() - 1].to_owned()
+  } else {
+    path
+  }
+  let mut last_slash = -1
+  for i = 0; i < trimmed.length(); i = i + 1 {
+    if trimmed.code_unit_at(i).to_int() == 47 {
+      last_slash = i
+    }
+  }
+  if last_slash < 0 {
+    None
+  } else if last_slash == 0 {
+    if trimmed == "/" {
+      None
+    } else {
+      Some("/")
+    }
+  } else {
+    Some(trimmed[:last_slash].to_owned())
+  }
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @env.current_dir().unwrap_or(".")
+  while true {
+    if @fs.exists(dir + "/moon.work") {
+      return dir
+    }
+    match parent_dir(dir) {
+      Some(parent) if parent != dir => dir = parent
+      _ => return "."
+    }
+  }
+  "."
+}
+
+///|
+fn resolve_path(repo_root : String, path : String) -> String {
+  if path.has_prefix("/") {
+    path
+  } else {
+    repo_root + "/" + path
+  }
+}
+
+///|
+fn contains_csv(csv : String, needle : String) -> Bool {
+  for item in csv.split(",") {
+    if item.to_owned() == needle {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn is_ascii_alpha(code : Int32) -> Bool {
+  (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
+}
+
+///|
+fn is_ascii_alnum(code : Int32) -> Bool {
+  is_ascii_alpha(code) || (code >= 48 && code <= 57)
+}
+
+///|
+fn is_ascii_alnum_only(s : String) -> Bool {
+  if s.length() == 0 {
+    return false
+  }
+  for i = 0; i < s.length(); i = i + 1 {
+    if !is_ascii_alnum(s.code_unit_at(i).to_int()) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn first_quoted_ident(line : String) -> String? {
+  let len = line.length()
+  let mut i = 0
+  while i < len {
+    if line.code_unit_at(i).to_int() == 34 {
+      let start = i + 1
+      let mut j = start
+      if j < len && is_ascii_alpha(line.code_unit_at(j).to_int()) {
+        j = j + 1
+        while j < len && is_ascii_alnum(line.code_unit_at(j).to_int()) {
+          j = j + 1
+        }
+        if j < len && line.code_unit_at(j).to_int() == 34 {
+          return Some(line[start:j].to_owned())
+        }
+      }
+      i = i + 1
+    } else {
+      i = i + 1
+    }
+  }
+  None
+}
+
+///|
+fn is_special_lowerer_builtin(name : String) -> Bool {
+  if name == "workgroupBarrier" ||
+    name == "storageBarrier" ||
+    name == "textureBarrier" ||
+    name == "arrayLength" {
+    return true
+  }
+  match name.strip_prefix("texture") {
+    Some(rest) if is_ascii_alnum_only(rest.to_owned()) => return true
+    _ => ()
+  }
+  match name.strip_prefix("rayQuery") {
+    Some(rest) if is_ascii_alnum_only(rest.to_owned()) => return true
+    _ => ()
+  }
+  match name.strip_prefix("subgroup") {
+    Some(rest) if is_ascii_alnum_only(rest.to_owned()) => return true
+    _ => ()
+  }
+  match name.strip_prefix("quad") {
+    Some(rest) if is_ascii_alnum_only(rest.to_owned()) => return true
+    _ => ()
+  }
+  match name.strip_prefix("get") {
+    Some(after_get) =>
+      match after_get.strip_suffix("HitVertexPositions") {
+        Some(mid) if is_ascii_alnum_only(mid.to_owned()) => return true
+        _ => ()
+      }
+    None => ()
+  }
+  false
+}
+
+///|
+fn extract_special_builtins_from_text(
+  text : String,
+  out : Map[String, Bool],
+) -> Unit {
+  let len = text.length()
+  let mut i = 0
+  while i < len {
+    if text.code_unit_at(i).to_int() == 34 {
+      let start = i + 1
+      let mut j = start
+      while j < len && is_ascii_alnum(text.code_unit_at(j).to_int()) {
+        j = j + 1
+      }
+      if j > start && j < len && text.code_unit_at(j).to_int() == 34 {
+        let candidate = text[start:j].to_owned()
+        if is_special_lowerer_builtin(candidate) {
+          out[candidate] = true
+        }
+        i = j + 1
+      } else {
+        i = i + 1
+      }
+    } else {
+      i = i + 1
+    }
+  }
+}
+
+///|
+async fn extract_lowerer_builtin_names(repo_root : String) -> Map[String, Bool] {
+  let names : Map[String, Bool] = Map([])
+  let builtins_file = repo_root + "/modules/wgsl/ir/wgsl_lower_builtins.mbt"
+  let builtins_text = @fs.read_text(builtins_file)
+  let mut in_block = false
+  for raw_line in builtins_text.split("\n") {
+    let line = raw_line.trim_end(chars="\r").to_owned()
+    if !in_block {
+      if line.contains("fn wgsl_ir_math_function_from_name") ||
+        line.contains("fn wgsl_ir_derivative_function_from_name") ||
+        line.contains("fn wgsl_ir_relational_function_from_name") ||
+        line.contains("fn wgsl_ir_atomic_function_from_name") {
+        in_block = true
+      }
+    }
+    if in_block {
+      match first_quoted_ident(line) {
+        Some(name) => names[name] = true
+        None => ()
+      }
+      if line.has_prefix("}") {
+        in_block = false
+      }
+    }
+  }
+
+  let ir_dir = repo_root + "/modules/wgsl/ir"
+  let entries = @fs.readdir(ir_dir, include_hidden=false, sort=true)
+  for entry in entries {
+    if entry.has_prefix("wgsl_lower_") &&
+      entry.has_suffix(".mbt") &&
+      !entry.has_suffix("test.mbt") {
+      let text = @fs.read_text(ir_dir + "/" + entry)
+      extract_special_builtins_from_text(text, names)
+    }
+  }
+  names
+}
+
+///|
+fn sanitize_id(id : String) -> String {
+  let buf = StringBuilder()
+  for i = 0; i < id.length(); i = i + 1 {
+    let c = id.code_unit_at(i).to_int()
+    if is_ascii_alnum(c) || c == 95 || c == 45 {
+      buf.write_char(Int32::unsafe_to_char(c))
+    } else {
+      buf.write_char('_')
+    }
+  }
+  buf.to_string()
+}
+
+///|
+async fn parse_coverage_rows(path : String) -> Array[CoverageRow] {
+  let text = @fs.read_text(path)
+  let rows : Array[CoverageRow] = []
+  for raw_line in text.split("\n") {
+    let line = raw_line.trim_end(chars="\r").to_owned()
+    if line == "" {
+      continue
+    }
+    let fields : Array[String] = []
+    for part in line.split("\t") {
+      fields.push(part.to_owned())
+    }
+    if fields.length() == 0 ||
+      fields[0] == "" ||
+      fields[0].has_prefix("#") ||
+      fields[0] == "builtin" {
+      continue
+    }
+    if fields.length() < 6 {
+      raise GateError(
+        "coverage row has " +
+        fields.length().to_string() +
+        " field(s), expected 6: " +
+        line,
+      )
+    }
+    rows.push({
+      builtin: fields[0],
+      category: fields[1],
+      corpus_id: fields[2],
+      required_stage: fields[3],
+      token: fields[4],
+      notes: fields[5],
+    })
+  }
+  rows
+}
+
+///|
+async fn parse_corpus_map(path : String) -> Map[String, CorpusInfo] {
+  let text = @fs.read_text(path)
+  let map : Map[String, CorpusInfo] = Map([])
+  for raw_line in text.split("\n") {
+    let line = raw_line.trim_end(chars="\r").to_owned()
+    if line == "" {
+      continue
+    }
+    let fields : Array[String] = []
+    for part in line.split("\t") {
+      fields.push(part.to_owned())
+    }
+    if fields.length() == 0 ||
+      fields[0] == "" ||
+      fields[0].has_prefix("#") ||
+      fields[0] == "id" {
+      continue
+    }
+    if fields.length() < 9 {
+      raise GateError(
+        "corpus row has " +
+        fields.length().to_string() +
+        " field(s), expected 9: " +
+        line,
+      )
+    }
+    map[fields[0]] = { kind: fields[1], input: fields[2], stages: fields[7], }
+  }
+  map
+}
+
+///|
+async fn source_for_case(
+  repo_root : String,
+  tmpdir : String,
+  corpus : Map[String, CorpusInfo],
+  id : String,
+) -> String {
+  let info = match corpus.get(id) {
+    Some(v) => v
+    None => {
+      fail("coverage row points to missing corpus id: " + id)
+      { kind: "", input: "", stages: "", }
+    }
+  }
+  let safe_id = sanitize_id(id)
+  let output = tmpdir + "/" + safe_id + ".source.wgsl"
+  if @fs.exists(output) {
+    return output
+  }
+  match info.kind {
+    "file" => {
+      let full = resolve_path(repo_root, info.input)
+      if !@fs.exists(full) {
+        fail(
+          "coverage case " +
+          id +
+          " points to missing source file: " +
+          info.input,
+        )
+      }
+      let data = @fs.read_binary(full)
+      @fs.write_binary(output, data, create_mode=CreateOrTruncate)
+      output
+    }
+    "generated" => {
+      let result = @process.run(
+        "moon",
+        ["run", "tools/wgsl_validation_cases", "--", info.input],
+        cwd=repo_root,
+        stdout=Collect,
+        stderr=Inherit,
+        accepted_exit_code=fn(code) { code == 0 },
+      )
+      @fs.write_binary(
+        output,
+        result.stdout_binary(),
+        create_mode=CreateOrTruncate,
+      )
+      output
+    }
+    _ => {
+      fail(
+        "coverage case " +
+        id +
+        " uses unsupported source materialization kind: " +
+        info.kind,
+      )
+      ""
+    }
+  }
+}
+
+///|
+async fn run_coverage(repo_root : String, tmpdir : String) -> Unit {
+  let coverage_rel = match @env.get_env_var("WGSL_BUILTIN_COVERAGE_MANIFEST") {
+    Some(v) if v != "" => v
+    _ => "testdata/wgsl_builtin_coverage_manifest.tsv"
+  }
+  let corpus_rel = match @env.get_env_var("WGSL_CORPUS_MANIFEST") {
+    Some(v) if v != "" => v
+    _ => "testdata/wgsl_corpus_manifest.tsv"
+  }
+  let coverage_path = resolve_path(repo_root, coverage_rel)
+  let corpus_path = resolve_path(repo_root, corpus_rel)
+  if !@fs.exists(coverage_path) {
+    fail("missing coverage manifest: " + coverage_rel)
+  }
+  if !@fs.exists(corpus_path) {
+    fail("missing corpus manifest: " + corpus_rel)
+  }
+
+  let coverage_rows = parse_coverage_rows(coverage_path)
+  let corpus_map = parse_corpus_map(corpus_path)
+  let known_builtins = extract_lowerer_builtin_names(repo_root)
+
+  let covered_counts : Map[String, Int32] = Map([])
+  for row in coverage_rows {
+    covered_counts[row.builtin] = covered_counts.get(row.builtin).unwrap_or(0) +
+      1
+  }
+  let duplicate_builtins : Array[String] = []
+  for name, count in covered_counts {
+    if count > 1 {
+      duplicate_builtins.push(name)
+    }
+  }
+  duplicate_builtins.sort()
+  if duplicate_builtins.length() > 0 {
+    fail("duplicate coverage builtin(s): " + duplicate_builtins.join(" "))
+  }
+
+  let missing_builtins : Array[String] = []
+  for name, _ in known_builtins {
+    if !covered_counts.contains(name) {
+      missing_builtins.push(name)
+    }
+  }
+  missing_builtins.sort()
+  if missing_builtins.length() > 0 {
+    for name in missing_builtins {
+      @stdio.stderr.text.write(name + "\n")
+    }
+    fail("lowerer builtin(s) missing from coverage manifest")
+  }
+
+  let extra_builtins : Array[String] = []
+  for name, _ in covered_counts {
+    if !known_builtins.contains(name) {
+      extra_builtins.push(name)
+    }
+  }
+  extra_builtins.sort()
+  if extra_builtins.length() > 0 {
+    for name in extra_builtins {
+      @stdio.stderr.text.write(name + "\n")
+    }
+    fail(
+      "coverage manifest references builtin(s) not owned by lowerer builtin dispatch",
+    )
+  }
+
+  let mut row_count = 0
+  let mut ir_count = 0
+  let categories : Map[String, Bool] = Map([])
+  let source_cache : Map[String, String] = Map([])
+
+  for row in coverage_rows {
+    if row.notes == "" {
+      fail("coverage row " + row.builtin + " must have notes")
+    }
+    let corpus_info = match corpus_map.get(row.corpus_id) {
+      Some(v) => v
+      None => {
+        fail(
+          "coverage row " +
+          row.builtin +
+          " points to missing corpus id: " +
+          row.corpus_id,
+        )
+        { kind: "", input: "", stages: "", }
+      }
+    }
+    if !contains_csv(corpus_info.stages, row.required_stage) {
+      fail(
+        "coverage row " +
+        row.builtin +
+        " requires stage " +
+        row.required_stage +
+        " but " +
+        row.corpus_id +
+        " has stages " +
+        corpus_info.stages,
+      )
+    }
+    let source_text = match source_cache.get(row.corpus_id) {
+      Some(cached) => cached
+      None => {
+        let source_path = source_for_case(
+          repo_root,
+          tmpdir,
+          corpus_map,
+          row.corpus_id,
+        )
+        let text = @fs.read_text(source_path)
+        source_cache[row.corpus_id] = text
+        text
+      }
+    }
+    if !source_text.contains(row.token) {
+      fail(
+        "coverage row " +
+        row.builtin +
+        " token '" +
+        row.token +
+        "' not found in materialized corpus source " +
+        row.corpus_id,
+      )
+    }
+    row_count = row_count + 1
+    if row.required_stage == "ir" {
+      ir_count = ir_count + 1
+    }
+    categories[row.category] = true
+  }
+
+  if row_count == 0 {
+    fail("coverage manifest contains no runnable rows")
+  }
+  if ir_count != row_count {
+    fail("every builtin coverage row must use the MoonBit IR stage")
+  }
+
+  let required_categories : Array[String] = [
+    "numeric", "integer", "derivative", "relational", "atomic", "barrier", "texture",
+    "storage", "ray-query", "subgroup",
+  ]
+  for required_category in required_categories {
+    if !categories.contains(required_category) {
+      fail(
+        "coverage manifest has no " + required_category + " builtin category",
+      )
+    }
+  }
+
+  println(
+    "WGSL builtin coverage passed: builtins=" +
+    row_count.to_string() +
+    " ir=" +
+    ir_count.to_string(),
+  )
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let tmpdir = @fs.tmpdir(prefix="moon_wgsl_builtin_coverage_")
+  let err : Error? = try {
+    run_coverage(repo_root, tmpdir)
+    None
+  } catch {
+    e => Some(e)
+  }
+  @fs.remove(tmpdir, recursive=true, allow_missing=true)
+  match err {
+    None => ()
+    Some(GateError(msg)) => {
+      @stdio.stderr.text.write(msg + "\n")
+      @env.exit(1)
+    }
+    Some(@process.CommandFailed(code, ..) as e) => {
+      @stdio.stderr.text.write(e.to_string() + "\n")
+      @env.exit(if code != 0 { code } else { 1 })
+    }
+    Some(e) => raise e
+  }
+}
