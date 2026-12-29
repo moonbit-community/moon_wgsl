@@ -1,0 +1,354 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+priv suberror GateError {
+  GateError(String)
+}
+
+///|
+fn fail(message : String) -> Unit raise GateError {
+  raise GateError("release archive check failed: " + message)
+}
+
+///|
+fn parent_dir(path : String) -> String? {
+  let trimmed = if path.length() > 1 && path.has_suffix("/") {
+    path[:path.length() - 1].to_owned()
+  } else {
+    path
+  }
+  let mut last_slash = -1
+  for i = 0; i < trimmed.length(); i = i + 1 {
+    if trimmed.code_unit_at(i).to_int() == 47 {
+      last_slash = i
+    }
+  }
+  if last_slash < 0 {
+    None
+  } else if last_slash == 0 {
+    if trimmed == "/" {
+      None
+    } else {
+      Some("/")
+    }
+  } else {
+    Some(trimmed[:last_slash].to_owned())
+  }
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @env.current_dir().unwrap_or(".")
+  while true {
+    if @fs.exists(dir + "/moon.work") {
+      return dir
+    }
+    match parent_dir(dir) {
+      Some(parent) if parent != dir => dir = parent
+      _ => return "."
+    }
+  }
+  "."
+}
+
+///|
+async fn module_version(path : String) -> String {
+  let text = @fs.read_text(path)
+  for line_view in text.split("\n") {
+    let line = line_view.trim_end(chars="\r").to_owned()
+    match line.strip_prefix("version = \"") {
+      Some(rest) =>
+        match rest.strip_suffix("\"") {
+          Some(version) if version.length() > 0 && !version.contains("\"") =>
+            return version.to_owned()
+          _ => ()
+        }
+      None => ()
+    }
+  }
+  fail("missing version in " + path)
+  ""
+}
+
+///|
+async fn extract_zip(
+  repo_root : String,
+  archive_path : String,
+  dest_dir : String,
+) -> Unit {
+  ignore(
+    @process.run(
+      "unzip",
+      ["-tq", archive_path],
+      cwd=repo_root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+  @fs.mkdir(dest_dir, recursive=true, allow_existing=true)
+  ignore(
+    @process.run(
+      "unzip",
+      ["-q", archive_path, "-d", dest_dir],
+      cwd=repo_root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+}
+
+///|
+fn extract_dev_build_outputs(text : String) -> Array[String] {
+  let outputs : Array[String] = []
+  let len = text.length()
+  let mut search_pos = 0
+  while search_pos < len {
+    let slice = text[search_pos:].to_owned()
+    match slice.find("dev_build(") {
+      None => break
+      Some(rel_idx) => {
+        let block_start = search_pos + rel_idx + 10
+        let mut depth = 1
+        let mut i = block_start
+        let mut in_string = false
+        let mut escaped = false
+        while i < len && depth > 0 {
+          let code = text.code_unit_at(i).to_int()
+          if in_string {
+            if escaped {
+              escaped = false
+            } else if code == 92 {
+              escaped = true
+            } else if code == 34 {
+              in_string = false
+            }
+          } else if code == 34 {
+            in_string = true
+          } else if code == 40 {
+            depth = depth + 1
+          } else if code == 41 {
+            depth = depth - 1
+          }
+          i = i + 1
+        }
+        let block = text[block_start:i - 1].to_owned()
+        match block.find("output:") {
+          Some(out_idx) => {
+            let after = block[out_idx + 7:].to_owned()
+            match after.find("\"") {
+              Some(q1) => {
+                let after_q1 = after[q1 + 1:].to_owned()
+                match after_q1.find("\"") {
+                  Some(q2) => outputs.push(after_q1[:q2].to_owned())
+                  None => ()
+                }
+              }
+              None => ()
+            }
+          }
+          None => ()
+        }
+        search_pos = i
+      }
+    }
+  }
+  outputs
+}
+
+///|
+async fn collect_moon_pkgs(dir : String, out : Array[String]) -> Unit {
+  let entries = @fs.readdir(dir, include_hidden=false, sort=true)
+  for name in entries {
+    let full = dir + "/" + name
+    let kind = @fs.kind(full, follow_symlink=false)
+    if kind == Directory {
+      collect_moon_pkgs(full, out)
+    } else if kind == Regular && name == "moon.pkg" {
+      out.push(full)
+    }
+  }
+}
+
+///|
+async fn run_release_archive_checks(
+  repo_root : String,
+  release_root : String,
+) -> Unit {
+  let modules : Array[String] = [
+    "wgsl", "moon_wgsl_naga", "moon_wgsl_naga_oil", "moon_wgsl", "moon_wesl",
+  ]
+  for mod_name in modules {
+    ignore(
+      @process.run(
+        "moon",
+        ["-C", "modules/" + mod_name, "package"],
+        cwd=repo_root,
+        stdout=Inherit,
+        stderr=Inherit,
+        accepted_exit_code=fn(code) { code == 0 },
+      ),
+    )
+  }
+
+  for mod_name in modules {
+    let version = module_version(
+      repo_root + "/modules/" + mod_name + "/moon.mod",
+    )
+    let archive = repo_root +
+      "/_build/publish/Milky2018-" +
+      mod_name +
+      "-" +
+      version +
+      ".zip"
+    extract_zip(repo_root, archive, release_root + "/" + mod_name)
+  }
+
+  let outputs : Map[String, Int32] = {
+    "wgsl": 0,
+    "moon_wesl": 0,
+    "moon_wgsl_naga_oil": 0,
+  }
+  let pkg_files : Array[String] = []
+  collect_moon_pkgs(release_root, pkg_files)
+  let root_prefix = release_root + "/"
+  for pkg_path in pkg_files {
+    let text = @fs.read_text(pkg_path)
+    let dev_outputs = extract_dev_build_outputs(text)
+    if dev_outputs.length() == 0 {
+      continue
+    }
+    let rel = match pkg_path.strip_prefix(root_prefix) {
+      Some(v) => v.to_owned()
+      None => pkg_path
+    }
+    let mod_name = match rel.split_once("/") {
+      Some((first, _)) => first.to_owned()
+      None => rel
+    }
+    let pkg_dir = parent_dir(pkg_path).unwrap_or(release_root)
+    for out_name in dev_outputs {
+      @fs.remove(pkg_dir + "/" + out_name, allow_missing=true)
+      match outputs.get(mod_name) {
+        Some(count) => outputs[mod_name] = count + 1
+        None => fail("unexpected module with dev_build output: " + mod_name)
+      }
+    }
+  }
+  let wgsl_count = outputs.get("wgsl").unwrap_or(0)
+  let wesl_count = outputs.get("moon_wesl").unwrap_or(0)
+  let naga_oil_count = outputs.get("moon_wgsl_naga_oil").unwrap_or(0)
+  if wgsl_count == 0 || wesl_count == 0 || naga_oil_count == 0 {
+    fail(
+      "expected dev_build parser outputs in wgsl, moon_wesl, and moon_wgsl_naga_oil; got wgsl=" +
+      wgsl_count.to_string() +
+      ", moon_wesl=" +
+      wesl_count.to_string() +
+      ", moon_wgsl_naga_oil=" +
+      naga_oil_count.to_string(),
+    )
+  }
+  println(
+    "Regenerating published parser outputs: {'wgsl': " +
+    wgsl_count.to_string() +
+    ", 'moon_wesl': " +
+    wesl_count.to_string() +
+    ", 'moon_wgsl_naga_oil': " +
+    naga_oil_count.to_string() +
+    "}",
+  )
+
+  let work_manifest =
+    #|members = [
+    #|  "./wgsl",
+    #|  "./moon_wgsl_naga",
+    #|  "./moon_wgsl_naga_oil",
+    #|  "./moon_wgsl",
+    #|  "./moon_wesl",
+    #|]
+    #|
+  @fs.write_text(
+    release_root + "/moon.work",
+    work_manifest,
+    create_mode=CreateOrTruncate,
+  )
+
+  ignore(
+    @process.run(
+      "moon",
+      ["-C", release_root, "update"],
+      cwd=repo_root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+  ignore(
+    @process.run(
+      "moon",
+      ["-C", release_root, "info", "--target", "all"],
+      cwd=repo_root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+  ignore(
+    @process.run(
+      "moon",
+      [
+        "-C", release_root, "check", "--target", "all", "--warn-list", "+73", "--deny-warn",
+      ],
+      cwd=repo_root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+  ignore(
+    @process.run(
+      "moon",
+      [
+        "-C", release_root, "test", "wgsl/ir", "moon_wgsl_naga_oil/internal/import_syntax",
+        "moon_wesl", "--target", "all",
+      ],
+      cwd=repo_root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let release_root = @fs.tmpdir(prefix="moon_wgsl-release-archives.")
+  let err : Error? = try {
+    run_release_archive_checks(repo_root, release_root)
+    None
+  } catch {
+    e => Some(e)
+  }
+  @fs.remove(release_root, recursive=true, allow_missing=true)
+  match err {
+    None => ()
+    Some(GateError(msg)) => {
+      @stdio.stderr.text.write(msg + "\n")
+      @env.exit(1)
+    }
+    Some(@process.CommandFailed(code, ..) as e) => {
+      @stdio.stderr.text.write(e.to_string() + "\n")
+      @env.exit(if code != 0 { code } else { 1 })
+    }
+    Some(e) => raise e
+  }
+}

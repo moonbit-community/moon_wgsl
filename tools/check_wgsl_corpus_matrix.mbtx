@@ -1,0 +1,558 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+priv struct CorpusRow {
+  id : String
+  kind : String
+  input : String
+  entry : String
+  defines : String
+  additional_imports : String
+  stages : String
+  notes : String
+}
+
+///|
+priv suberror GateError {
+  GateError(String)
+}
+
+///|
+fn fail(message : String) -> Unit raise GateError {
+  raise GateError("WGSL corpus matrix failed: " + message)
+}
+
+///|
+fn parent_dir(path : String) -> String? {
+  let trimmed = if path.length() > 1 && path.has_suffix("/") {
+    path[:path.length() - 1].to_owned()
+  } else {
+    path
+  }
+  let mut last_slash = -1
+  for i = 0; i < trimmed.length(); i = i + 1 {
+    if trimmed.code_unit_at(i).to_int() == 47 {
+      last_slash = i
+    }
+  }
+  if last_slash < 0 {
+    None
+  } else if last_slash == 0 {
+    if trimmed == "/" {
+      None
+    } else {
+      Some("/")
+    }
+  } else {
+    Some(trimmed[:last_slash].to_owned())
+  }
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @env.current_dir().unwrap_or(".")
+  while true {
+    if @fs.exists(dir + "/moon.work") {
+      return dir
+    }
+    match parent_dir(dir) {
+      Some(parent) if parent != dir => dir = parent
+      _ => return "."
+    }
+  }
+  "."
+}
+
+///|
+fn resolve_path(repo_root : String, path : String) -> String {
+  if path.has_prefix("/") {
+    path
+  } else {
+    repo_root + "/" + path
+  }
+}
+
+///|
+fn parse_nonneg_int(s : String) -> Int32? {
+  if s.length() == 0 {
+    return None
+  }
+  let mut acc = 0
+  for i = 0; i < s.length(); i = i + 1 {
+    let c = s.code_unit_at(i).to_int()
+    if c < 48 || c > 57 {
+      return None
+    }
+    acc = acc * 10 + (c - 48)
+  }
+  Some(acc)
+}
+
+///|
+fn env_int(name : String, default_value : Int32) -> Int32 raise GateError {
+  match @env.get_env_var(name) {
+    Some(v) if v != "" =>
+      match parse_nonneg_int(v) {
+        Some(n) => n
+        None => {
+          fail("invalid integer in env " + name + ": " + v)
+          default_value
+        }
+      }
+    _ => default_value
+  }
+}
+
+///|
+fn contains_csv(csv : String, needle : String) -> Bool {
+  for item in csv.split(",") {
+    if item.to_owned() == needle {
+      return true
+    }
+  }
+  false
+}
+
+///|
+async fn parse_corpus_rows(manifest_path : String) -> Array[CorpusRow] {
+  let text = @fs.read_text(manifest_path)
+  let rows : Array[CorpusRow] = []
+  for raw_line in text.split("\n") {
+    let line = raw_line.trim_end(chars="\r").to_owned()
+    if line == "" {
+      continue
+    }
+    let fields : Array[String] = []
+    for part in line.split("\t") {
+      fields.push(part.to_owned())
+    }
+    if fields.length() == 0 ||
+      fields[0] == "" ||
+      fields[0].has_prefix("#") ||
+      fields[0] == "id" {
+      continue
+    }
+    if fields.length() != 9 {
+      raise GateError(
+        "manifest row has " +
+        fields.length().to_string() +
+        " field(s), expected 9: " +
+        line,
+      )
+    }
+    rows.push({
+      id: fields[0],
+      kind: fields[1],
+      input: fields[2],
+      entry: fields[3],
+      defines: fields[4],
+      additional_imports: fields[5],
+      stages: fields[7],
+      notes: fields[8],
+    })
+  }
+  rows
+}
+
+///|
+async fn parse_runtime_valid_compose_ids(
+  manifest_path : String,
+) -> Array[String] {
+  let text = @fs.read_text(manifest_path)
+  let ids : Array[String] = []
+  for raw_line in text.split("\n") {
+    let line = raw_line.trim_end(chars="\r").to_owned()
+    if line == "" || line.has_prefix("#") {
+      continue
+    }
+    let fields : Array[String] = []
+    for part in line.split("\t") {
+      fields.push(part.to_owned())
+    }
+    if fields.length() != 1 {
+      raise GateError(
+        "runtime-valid compose row has " +
+        fields.length().to_string() +
+        " field(s), expected 1: " +
+        line,
+      )
+    }
+    if fields[0] == "" {
+      raise GateError(
+        "runtime-valid compose row must include a corpus id: " + line,
+      )
+    }
+    ids.push(fields[0])
+  }
+  ids
+}
+
+///|
+fn find_duplicates(items : Array[String]) -> Array[String] {
+  let seen : Map[String, Int32] = Map([])
+  for item in items {
+    let count = seen.get(item).unwrap_or(0)
+    seen[item] = count + 1
+  }
+  let dups : Array[String] = []
+  for item, count in seen {
+    if count > 1 {
+      dups.push(item)
+    }
+  }
+  dups.sort()
+  dups
+}
+
+///|
+async fn parse_wgsl(
+  repo_root : String,
+  tmpdir : String,
+  id : String,
+  source : String,
+) -> Unit {
+  ignore(
+    @process.run(
+      "moon",
+      [
+        "run",
+        "tools/ir_roundtrip",
+        "--",
+        "--mode",
+        "parse",
+        "--input",
+        source,
+        "--output",
+        tmpdir + "/" + id + ".parse.out",
+      ],
+      cwd=repo_root,
+      stdout=Discard,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+}
+
+///|
+async fn ir_roundtrip_wgsl(
+  repo_root : String,
+  tmpdir : String,
+  id : String,
+  source : String,
+) -> Unit {
+  let emitted = tmpdir + "/" + id + ".ir.wgsl"
+  ignore(
+    @process.run(
+      "moon",
+      [
+        "run", "tools/ir_roundtrip", "--", "--input", source, "--output", emitted,
+      ],
+      cwd=repo_root,
+      stdout=Discard,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+  ignore(
+    @process.run(
+      "moon",
+      [
+        "run",
+        "tools/ir_roundtrip",
+        "--",
+        "--mode",
+        "parse",
+        "--input",
+        emitted,
+        "--output",
+        tmpdir + "/" + id + ".ir.parse.out",
+      ],
+      cwd=repo_root,
+      stdout=Discard,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+}
+
+///|
+async fn materialize_source(
+  repo_root : String,
+  tmpdir : String,
+  row : CorpusRow,
+  runtime_valid_set : Map[String, Bool],
+) -> String {
+  let output = tmpdir + "/" + row.id + ".source.wgsl"
+  match row.kind {
+    "file" => {
+      let full = resolve_path(repo_root, row.input)
+      if !@fs.exists(full) {
+        fail("file case " + row.id + " points to missing input: " + row.input)
+      }
+      row.input
+    }
+    "generated" => {
+      let result = @process.run(
+        "moon",
+        ["run", "tools/wgsl_validation_cases", "--", row.input],
+        cwd=repo_root,
+        stdout=Collect,
+        stderr=Inherit,
+        accepted_exit_code=fn(code) { code == 0 },
+      )
+      @fs.write_binary(
+        output,
+        result.stdout_binary(),
+        create_mode=CreateOrTruncate,
+      )
+      output
+    }
+    "compose" => {
+      let full = resolve_path(repo_root, row.input)
+      let is_dir = try @fs.kind(full) == Directory catch {
+        _ => false
+      }
+      if !is_dir {
+        fail(
+          "compose case " +
+          row.id +
+          " points to missing fixture root: " +
+          row.input,
+        )
+      }
+      if row.entry == "-" || row.entry == "" {
+        fail("compose case " + row.id + " has no entry")
+      }
+      let args : Array[String] = [
+        "run",
+        "tools/compose_case",
+        "--",
+        "--fixture-root",
+        row.input,
+        "--entry",
+        row.entry,
+      ]
+      if row.defines != "-" && row.defines != "" {
+        for item in row.defines.split(",") {
+          let s = item.to_owned()
+          if s != "" {
+            args.push("--def")
+            args.push(s)
+          }
+        }
+      }
+      if row.additional_imports != "-" && row.additional_imports != "" {
+        for item in row.additional_imports.split(",") {
+          let s = item.to_owned()
+          if s != "" {
+            args.push("--additional-import")
+            args.push(s)
+          }
+        }
+      }
+      if runtime_valid_set.contains(row.id) {
+        args.push("--runtime-valid")
+      }
+      args.push("--output")
+      args.push(output)
+      ignore(
+        @process.run(
+          "moon",
+          args,
+          cwd=repo_root,
+          stdout=Inherit,
+          stderr=Inherit,
+          accepted_exit_code=fn(code) { code == 0 },
+        ),
+      )
+      output
+    }
+    _ => {
+      fail("case " + row.id + " has unknown kind: " + row.kind)
+      ""
+    }
+  }
+}
+
+///|
+async fn run_matrix(repo_root : String, tmpdir : String) -> Unit {
+  let manifest_rel = match @env.get_env_var("WGSL_CORPUS_MANIFEST") {
+    Some(v) if v != "" => v
+    _ => "testdata/wgsl_corpus_manifest.tsv"
+  }
+  let runtime_valid_rel = match
+    @env.get_env_var("WGSL_CORPUS_RUNTIME_VALID_COMPOSE_MANIFEST") {
+    Some(v) if v != "" => v
+    _ => "testdata/wgsl_corpus_runtime_valid_compose.txt"
+  }
+  let expected_case_count = env_int("WGSL_CORPUS_EXPECTED_CASES", 52)
+  let expected_parse_count = env_int("WGSL_CORPUS_EXPECTED_PARSE_CASES", 41)
+  let expected_ir_count = env_int("WGSL_CORPUS_EXPECTED_IR_CASES", 45)
+  let expected_compose_count = env_int("WGSL_CORPUS_EXPECTED_COMPOSE_CASES", 19)
+  let expected_runtime_valid_compose_count = env_int(
+    "WGSL_CORPUS_EXPECTED_RUNTIME_VALID_COMPOSE_CASES", 2,
+  )
+
+  let manifest_path = resolve_path(repo_root, manifest_rel)
+  let runtime_valid_path = resolve_path(repo_root, runtime_valid_rel)
+  if !@fs.exists(manifest_path) {
+    fail("missing manifest: " + manifest_rel)
+  }
+  if !@fs.exists(runtime_valid_path) {
+    fail("missing runtime-valid compose manifest: " + runtime_valid_rel)
+  }
+
+  let rows = parse_corpus_rows(manifest_path)
+  let all_ids : Array[String] = []
+  let id_set : Map[String, Bool] = Map([])
+  for row in rows {
+    all_ids.push(row.id)
+    id_set[row.id] = true
+  }
+  let dup_ids = find_duplicates(all_ids)
+  if dup_ids.length() > 0 {
+    fail("duplicate manifest id(s): " + dup_ids.join(" "))
+  }
+
+  let runtime_valid_ids = parse_runtime_valid_compose_ids(runtime_valid_path)
+  let dup_rv = find_duplicates(runtime_valid_ids)
+  if dup_rv.length() > 0 {
+    fail("duplicate runtime-valid compose id(s): " + dup_rv.join(" "))
+  }
+  let runtime_valid_compose_count = runtime_valid_ids.length()
+  if runtime_valid_compose_count != expected_runtime_valid_compose_count {
+    fail(
+      "runtime-valid compose manifest contains " +
+      runtime_valid_compose_count.to_string() +
+      " id(s); expected exactly " +
+      expected_runtime_valid_compose_count.to_string(),
+    )
+  }
+  let runtime_valid_set : Map[String, Bool] = Map([])
+  for rv_id in runtime_valid_ids {
+    if !id_set.contains(rv_id) {
+      fail(
+        "runtime-valid compose id is not present in corpus manifest: " + rv_id,
+      )
+    }
+    runtime_valid_set[rv_id] = true
+  }
+
+  let mut case_count = 0
+  let mut compose_count = 0
+  let mut parse_count = 0
+  let mut ir_count = 0
+
+  for row in rows {
+    if row.notes == "" {
+      fail("case " + row.id + " must have a note")
+    }
+    println("== WGSL corpus matrix: " + row.id + " ==")
+    for stage_view in row.stages.split(",") {
+      let stage = stage_view.to_owned()
+      match stage {
+        "compose" | "parse" | "ir" => ()
+        _ => fail("case " + row.id + " has unknown stage: " + stage)
+      }
+    }
+    let source = materialize_source(repo_root, tmpdir, row, runtime_valid_set)
+    case_count = case_count + 1
+    if contains_csv(row.stages, "compose") {
+      if row.kind != "compose" {
+        fail(
+          "case " + row.id + " requests compose stage but is not a compose case",
+        )
+      }
+      compose_count = compose_count + 1
+    }
+    if contains_csv(row.stages, "parse") {
+      parse_wgsl(repo_root, tmpdir, row.id, source)
+      parse_count = parse_count + 1
+    }
+    if contains_csv(row.stages, "ir") {
+      ir_roundtrip_wgsl(repo_root, tmpdir, row.id, source)
+      ir_count = ir_count + 1
+    }
+  }
+
+  if case_count == 0 {
+    fail("manifest contains no runnable cases")
+  }
+  if case_count != expected_case_count {
+    fail(
+      "manifest contains " +
+      case_count.to_string() +
+      " runnable case(s); expected exactly " +
+      expected_case_count.to_string(),
+    )
+  }
+  if compose_count != expected_compose_count {
+    fail(
+      "manifest contains " +
+      compose_count.to_string() +
+      " compose-stage case(s); expected exactly " +
+      expected_compose_count.to_string(),
+    )
+  }
+  if parse_count != expected_parse_count {
+    fail(
+      "manifest contains " +
+      parse_count.to_string() +
+      " parse-stage case(s); expected exactly " +
+      expected_parse_count.to_string(),
+    )
+  }
+  if ir_count != expected_ir_count {
+    fail(
+      "manifest contains " +
+      ir_count.to_string() +
+      " IR roundtrip case(s); expected exactly " +
+      expected_ir_count.to_string(),
+    )
+  }
+
+  println(
+    "WGSL corpus matrix gate passed: cases=" +
+    case_count.to_string() +
+    " compose=" +
+    compose_count.to_string() +
+    " parse=" +
+    parse_count.to_string() +
+    " ir=" +
+    ir_count.to_string() +
+    " runtime-valid-compose=" +
+    runtime_valid_compose_count.to_string(),
+  )
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let tmpdir = @fs.tmpdir(prefix="moon_wgsl_corpus_matrix_")
+  let err : Error? = try {
+    run_matrix(repo_root, tmpdir)
+    None
+  } catch {
+    e => Some(e)
+  }
+  @fs.remove(tmpdir, recursive=true, allow_missing=true)
+  match err {
+    None => ()
+    Some(GateError(msg)) => {
+      @stdio.stderr.text.write(msg + "\n")
+      @env.exit(1)
+    }
+    Some(@process.CommandFailed(code, ..) as e) => {
+      @stdio.stderr.text.write(e.to_string() + "\n")
+      @env.exit(if code != 0 { code } else { 1 })
+    }
+    Some(e) => raise e
+  }
+}

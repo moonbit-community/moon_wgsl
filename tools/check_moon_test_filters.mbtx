@@ -1,0 +1,119 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn fail(message : String) -> Unit {
+  @stdio.stderr.text.write("Moon test filter guard failed: " + message + "\n")
+  @env.exit(1)
+}
+
+///|
+fn parent_dir(path : String) -> String? {
+  let trimmed = if path.length() > 1 && path.has_suffix("/") {
+    path[:path.length() - 1].to_owned()
+  } else {
+    path
+  }
+  let mut last_slash = -1
+  for i = 0; i < trimmed.length(); i = i + 1 {
+    if trimmed.code_unit_at(i).to_int() == 47 {
+      last_slash = i
+    }
+  }
+  if last_slash < 0 {
+    None
+  } else if last_slash == 0 {
+    if trimmed == "/" {
+      None
+    } else {
+      Some("/")
+    }
+  } else {
+    Some(trimmed[:last_slash].to_owned())
+  }
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @env.current_dir().unwrap_or(".")
+  while true {
+    if @fs.exists(dir + "/moon.work") {
+      return dir
+    }
+    match parent_dir(dir) {
+      Some(parent) if parent != dir => dir = parent
+      _ => return "."
+    }
+  }
+  "."
+}
+
+///|
+fn resolve_path(repo_root : String, path : String) -> String {
+  if path.has_prefix("/") {
+    path
+  } else {
+    repo_root + "/" + path
+  }
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let manifest_rel = match @env.get_env_var("MOON_TEST_FILTER_MANIFEST") {
+    Some(v) if v != "" => v
+    _ => "testdata/moon_test_filter_manifest.txt"
+  }
+  let manifest_path = resolve_path(repo_root, manifest_rel)
+  if !@fs.exists(manifest_path) {
+    fail("missing filter manifest: " + manifest_rel)
+  }
+  let content = @fs.read_text(manifest_path)
+  let mut filter_count = 0
+  let mut matched_count = 0
+  for raw_line in content.split("\n") {
+    let filter = raw_line.trim_end(chars="\r").to_owned()
+    if filter == "" || filter.has_prefix("#") {
+      continue
+    }
+    filter_count = filter_count + 1
+    let result = @process.run(
+      "moon",
+      ["test", "--outline", "--filter", filter],
+      cwd=repo_root,
+      stdout=Collect,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    )
+    if result.exit_code != 0 {
+      fail("moon test --outline failed for filter: " + filter)
+    }
+    let output = result.stdout_text()
+    let mut matches = 0
+    for out_line in output.split("\n") {
+      if out_line.trim().length() > 0 {
+        matches = matches + 1
+      }
+    }
+    if matches == 0 {
+      @stdio.stderr.text.write("filter matched no tests: " + filter + "\n")
+      fail("targeted moon test filters must never silently select zero tests")
+    }
+    matched_count = matched_count + matches
+  }
+  if filter_count == 0 {
+    fail("filter manifest contains no filters")
+  }
+  println(
+    "Moon test filter guard passed: filters=" +
+    filter_count.to_string() +
+    " matched-tests=" +
+    matched_count.to_string(),
+  )
+}

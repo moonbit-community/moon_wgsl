@@ -1,0 +1,336 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+fn parent_dir(path : String) -> String? {
+  let trimmed = if path.length() > 1 && path.has_suffix("/") {
+    path[:path.length() - 1].to_owned()
+  } else {
+    path
+  }
+  let mut last_slash = -1
+  for i = 0; i < trimmed.length(); i = i + 1 {
+    if trimmed.code_unit_at(i).to_int() == 47 {
+      last_slash = i
+    }
+  }
+  if last_slash < 0 {
+    None
+  } else if last_slash == 0 {
+    if trimmed == "/" {
+      None
+    } else {
+      Some("/")
+    }
+  } else {
+    Some(trimmed[:last_slash].to_owned())
+  }
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @env.current_dir().unwrap_or(".")
+  while true {
+    if @fs.exists(dir + "/moon.work") {
+      return dir
+    }
+    match parent_dir(dir) {
+      Some(parent) if parent != dir => dir = parent
+      _ => return "."
+    }
+  }
+  "."
+}
+
+///|
+async fn roundtrip_case(
+  repo_root : String,
+  tmpdir : String,
+  label : String,
+  input : String,
+) -> Unit {
+  let output = tmpdir + "/" + label + ".wgsl"
+  println("== IR roundtrip corpus: " + label + " ==")
+  ignore(
+    @process.run(
+      "moon",
+      ["run", "tools/ir_roundtrip", "--", "--input", input, "--output", output],
+      cwd=repo_root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+}
+
+///|
+async fn compose_roundtrip_case(
+  repo_root : String,
+  tmpdir : String,
+  label : String,
+  fixture_root : String,
+  entry : String,
+  extra_args : Array[String],
+) -> Unit {
+  let composed = tmpdir + "/" + label + ".composed.wgsl"
+  let output = tmpdir + "/" + label + ".ir.wgsl"
+  println("== Compose -> IR roundtrip corpus: " + label + " ==")
+  let args : Array[String] = [
+    "run", "tools/compose_case", "--", "--fixture-root", fixture_root, "--entry",
+    entry,
+  ]
+  for arg in extra_args {
+    args.push(arg)
+  }
+  args.push("--output")
+  args.push(composed)
+  ignore(
+    @process.run("moon", args, cwd=repo_root, stdout=Inherit, stderr=Inherit, accepted_exit_code=fn(
+      code,
+    ) {
+      code == 0
+    }),
+  )
+  ignore(
+    @process.run(
+      "moon",
+      [
+        "run", "tools/ir_roundtrip", "--", "--input", composed, "--output", output,
+      ],
+      cwd=repo_root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=fn(code) { code == 0 },
+    ),
+  )
+}
+
+///|
+async fn compose_runtime_valid_roundtrip_case(
+  repo_root : String,
+  tmpdir : String,
+  label : String,
+  fixture_root : String,
+  entry : String,
+) -> Unit {
+  compose_roundtrip_case(repo_root, tmpdir, label, fixture_root, entry, [
+    "--runtime-valid",
+  ])
+}
+
+///|
+async fn run_corpus(repo_root : String, tmpdir : String) -> Unit {
+  roundtrip_case(
+    repo_root, tmpdir, "simple-compute", "testdata/ir_corpus/simple_compute.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "switch-compute", "testdata/ir_corpus/switch_compute.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "for-compute", "testdata/ir_corpus/for_compute.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "struct-member-compute", "testdata/ir_corpus/struct_member_compute.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "texture-compute", "testdata/ir_corpus/texture_compute.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "advanced-texture-fragment", "testdata/ir_corpus/advanced_texture_fragment.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "texture-load-queries-compute", "testdata/ir_corpus/texture_load_queries_compute.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "workgroup-override-compute", "testdata/ir_corpus/workgroup_override_compute.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "const-assert-compute", "testdata/ir_corpus/const_assert_compute.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "builtin-functions-fragment", "testdata/ir_corpus/builtin_functions_fragment.wgsl",
+  )
+  roundtrip_case(
+    repo_root, tmpdir, "packed-integer-builtins-compute", "testdata/ir_corpus/packed_integer_builtins_compute.wgsl",
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "simple-compose-compute",
+    "testdata/ir_corpus/compose",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-simple-compose",
+    "testdata/upstream_compose/simple",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-item-import-compose",
+    "testdata/upstream_compose/item_import",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-dup-import-compose",
+    "testdata/upstream_compose/dup_import",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-dup-struct-import-compose",
+    "testdata/upstream_compose/dup_struct_import",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-conditional-import-compose",
+    "testdata/upstream_compose/conditional_import",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-conditional-import-a-compose",
+    "testdata/upstream_compose/conditional_import",
+    "top.wgsl",
+    ["--def", "USE_A"],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-shared-global-compose",
+    "testdata/upstream_compose/use_shared_global",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-diagnostic-filters-compose",
+    "testdata/upstream_compose/diagnostic_filters",
+    "top.wgsl",
+    [],
+  )
+  compose_runtime_valid_roundtrip_case(
+    repo_root, tmpdir, "upstream-atomics-compose", "testdata/upstream_compose/atomics",
+    "top.wgsl",
+  )
+  compose_runtime_valid_roundtrip_case(
+    repo_root, tmpdir, "upstream-modf-compose", "testdata/upstream_compose/modf",
+    "top.wgsl",
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-call-entrypoint-compose",
+    "testdata/upstream_compose/call_entrypoint",
+    "top.wgsl",
+    [],
+  )
+  let big_defs : Array[String] = []
+  for i = 1; i <= 67; i = i + 1 {
+    big_defs.push("--def")
+    big_defs.push("a" + i.to_string())
+  }
+  compose_roundtrip_case(
+    repo_root, tmpdir, "upstream-big-shaderdefs-compose", "testdata/upstream_compose/big_shaderdefs",
+    "top.wgsl", big_defs,
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-add-imports-compose",
+    "testdata/upstream_compose/add_imports",
+    "top.wgsl",
+    ["--additional-import", "plugin"],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-const-in-decl-compose",
+    "testdata/upstream_compose/const_in_decl",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-item-sub-point-compose",
+    "testdata/upstream_compose/item_sub_point",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-quoted-dup-compose",
+    "testdata/upstream_compose/quoted_dup",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-problematic-expressions-compose",
+    "testdata/upstream_compose/problematic_expressions",
+    "top.wgsl",
+    [],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-effective-defs-compose",
+    "testdata/upstream_compose/effective_defs",
+    "top.wgsl",
+    ["--def", "DEF_ONE", "--def", "DEF_THREE"],
+  )
+  compose_roundtrip_case(
+    repo_root,
+    tmpdir,
+    "upstream-invalid-identifiers-compose",
+    "testdata/upstream_compose/invalid_identifiers",
+    "top_valid.wgsl",
+    [],
+  )
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let tmpdir = @fs.tmpdir(prefix="moon_wgsl_ir_roundtrip_")
+  let err : Error? = try {
+    run_corpus(repo_root, tmpdir)
+    None
+  } catch {
+    e => Some(e)
+  }
+  @fs.remove(tmpdir, recursive=true, allow_missing=true)
+  match err {
+    None => println("IR roundtrip corpus gate passed")
+    Some(@process.CommandFailed(code, ..) as e) => {
+      @stdio.stderr.text.write(e.to_string() + "\n")
+      @env.exit(if code != 0 { code } else { 1 })
+    }
+    Some(e) => raise e
+  }
+}

@@ -1,0 +1,1563 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/crypto/sha256",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn fail(message : String) -> Unit {
+  @stdio.stderr.text.write(
+    "architecture metadata check failed: " + message + "\n",
+  )
+  @env.exit(1)
+}
+
+///|
+fn parent_dir(path : String) -> String? {
+  let trimmed = if path.length() > 1 && path.has_suffix("/") {
+    path[:path.length() - 1].to_owned()
+  } else {
+    path
+  }
+  let mut last_slash = -1
+  for i = 0; i < trimmed.length(); i = i + 1 {
+    if trimmed.code_unit_at(i).to_int() == 47 {
+      last_slash = i
+    }
+  }
+  if last_slash < 0 {
+    None
+  } else if last_slash == 0 {
+    if trimmed == "/" {
+      None
+    } else {
+      Some("/")
+    }
+  } else {
+    Some(trimmed[:last_slash].to_owned())
+  }
+}
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @env.current_dir().unwrap_or(".")
+  while true {
+    if @fs.exists(dir + "/moon.work") {
+      return dir
+    }
+    match parent_dir(dir) {
+      Some(parent) if parent != dir => dir = parent
+      _ => return "."
+    }
+  }
+  "."
+}
+
+// ============================================================================
+// Minimal backtracking regex engine (supports literals, escapes, ., [...],
+// [^...], POSIX classes, \s\S\w\W\d\D\b, (...), |, *, +, ?, {m,n}, ^, $)
+// ============================================================================
+
+///|
+priv enum ClassAtom {
+  Single(Char)
+  Range(Char, Char)
+  Space
+  NotSpace
+  Word
+  NotWord
+  Digit
+  NotDigit
+  Graph
+}
+
+///|
+priv enum RegexNode {
+  Empty
+  Seq(Array[RegexNode])
+  Alt(Array[RegexNode])
+  Lit(Char)
+  Any
+  CharClass(Bool, Array[ClassAtom])
+  AnchorStart
+  AnchorEnd
+  WordBoundary
+  Repeat(RegexNode, Int32, Int32?)
+}
+
+///|
+priv struct RegexParser {
+  chars : Array[Char]
+  mut pos : Int32
+}
+
+///|
+fn RegexParser::peek(self : RegexParser) -> Char? {
+  if self.pos < self.chars.length() {
+    Some(self.chars[self.pos])
+  } else {
+    None
+  }
+}
+
+///|
+fn RegexParser::next(self : RegexParser) -> Char? {
+  if self.pos < self.chars.length() {
+    let c = self.chars[self.pos]
+    self.pos = self.pos + 1
+    Some(c)
+  } else {
+    None
+  }
+}
+
+///|
+fn RegexParser::starts_with(self : RegexParser, s : String) -> Bool {
+  let cs = s.to_array()
+  if self.pos + cs.length() > self.chars.length() {
+    return false
+  }
+  for i = 0; i < cs.length(); i = i + 1 {
+    if self.chars[self.pos + i] != cs[i] {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn RegexParser::parse_escape_atom(self : RegexParser) -> RegexNode {
+  match self.next() {
+    None => Lit('\\')
+    Some('s') => CharClass(false, [Space])
+    Some('S') => CharClass(false, [NotSpace])
+    Some('w') => CharClass(false, [Word])
+    Some('W') => CharClass(false, [NotWord])
+    Some('d') => CharClass(false, [Digit])
+    Some('D') => CharClass(false, [NotDigit])
+    Some('b') => WordBoundary
+    Some('n') => Lit('\n')
+    Some('r') => Lit('\r')
+    Some('t') => Lit('\t')
+    Some(c) => Lit(c)
+  }
+}
+
+///|
+fn RegexParser::parse_class(self : RegexParser) -> RegexNode {
+  let negated = match self.peek() {
+    Some('^') => {
+      ignore(self.next())
+      true
+    }
+    _ => false
+  }
+  let atoms : Array[ClassAtom] = []
+  let mut first = true
+  while self.pos < self.chars.length() {
+    match self.peek() {
+      Some(']') if !first => {
+        ignore(self.next())
+        break
+      }
+      _ => ()
+    }
+    first = false
+    if self.starts_with("[:space:]") {
+      self.pos = self.pos + 9
+      atoms.push(Space)
+      continue
+    }
+    if self.starts_with("[:graph:]") {
+      self.pos = self.pos + 9
+      atoms.push(Graph)
+      continue
+    }
+    if self.starts_with("[:digit:]") {
+      self.pos = self.pos + 9
+      atoms.push(Digit)
+      continue
+    }
+    let ch = match self.next() {
+      Some('\\') =>
+        match self.next() {
+          Some('s') => {
+            atoms.push(Space)
+            continue
+          }
+          Some('S') => {
+            atoms.push(NotSpace)
+            continue
+          }
+          Some('w') => {
+            atoms.push(Word)
+            continue
+          }
+          Some('W') => {
+            atoms.push(NotWord)
+            continue
+          }
+          Some('d') => {
+            atoms.push(Digit)
+            continue
+          }
+          Some('D') => {
+            atoms.push(NotDigit)
+            continue
+          }
+          Some('n') => '\n'
+          Some('r') => '\r'
+          Some('t') => '\t'
+          Some(c) => c
+          None => '\\'
+        }
+      Some(c) => c
+      None => break
+    }
+    if self.pos + 1 < self.chars.length() &&
+      self.chars[self.pos] == '-' &&
+      self.chars[self.pos + 1] != ']' {
+      ignore(self.next())
+      let end_ch = match self.next() {
+        Some('\\') =>
+          match self.next() {
+            Some('n') => '\n'
+            Some('r') => '\r'
+            Some('t') => '\t'
+            Some(c) => c
+            None => '\\'
+          }
+        Some(c) => c
+        None => ch
+      }
+      atoms.push(Range(ch, end_ch))
+    } else {
+      atoms.push(Single(ch))
+    }
+  }
+  CharClass(negated, atoms)
+}
+
+///|
+fn parse_nonneg_int(s : String) -> Int32? {
+  if s.length() == 0 {
+    return None
+  }
+  let mut acc = 0
+  for i = 0; i < s.length(); i = i + 1 {
+    let c = s.code_unit_at(i).to_int()
+    if c < 48 || c > 57 {
+      return None
+    }
+    acc = acc * 10 + (c - 48)
+  }
+  Some(acc)
+}
+
+///|
+fn RegexParser::parse_braced_quantifier(self : RegexParser) -> (Int32, Int32?)? {
+  let saved = self.pos
+  ignore(self.next())
+  let min_buf = StringBuilder()
+  while self.pos < self.chars.length() {
+    let c = self.chars[self.pos]
+    if c >= '0' && c <= '9' {
+      min_buf.write_char(c)
+      self.pos = self.pos + 1
+    } else {
+      break
+    }
+  }
+  let min_s = min_buf.to_string()
+  let min_v = match parse_nonneg_int(min_s) {
+    Some(v) => v
+    None => {
+      self.pos = saved
+      return None
+    }
+  }
+  match self.peek() {
+    Some('}') => {
+      ignore(self.next())
+      Some((min_v, Some(min_v)))
+    }
+    Some(',') => {
+      ignore(self.next())
+      match self.peek() {
+        Some('}') => {
+          ignore(self.next())
+          Some((min_v, None))
+        }
+        _ => {
+          let max_buf = StringBuilder()
+          while self.pos < self.chars.length() {
+            let c = self.chars[self.pos]
+            if c >= '0' && c <= '9' {
+              max_buf.write_char(c)
+              self.pos = self.pos + 1
+            } else {
+              break
+            }
+          }
+          match self.peek() {
+            Some('}') => {
+              ignore(self.next())
+              match parse_nonneg_int(max_buf.to_string()) {
+                Some(max_v) => Some((min_v, Some(max_v)))
+                None => {
+                  self.pos = saved
+                  None
+                }
+              }
+            }
+            _ => {
+              self.pos = saved
+              None
+            }
+          }
+        }
+      }
+    }
+    _ => {
+      self.pos = saved
+      None
+    }
+  }
+}
+
+///|
+fn RegexParser::parse_atom(self : RegexParser) -> RegexNode? {
+  match self.peek() {
+    None | Some(')') | Some('|') => None
+    Some('(') => {
+      ignore(self.next())
+      if self.starts_with("?:") {
+        self.pos = self.pos + 2
+      }
+      let inner = self.parse_alt()
+      match self.peek() {
+        Some(')') => ignore(self.next())
+        _ => ()
+      }
+      Some(inner)
+    }
+    Some('[') => {
+      ignore(self.next())
+      Some(self.parse_class())
+    }
+    Some('\\') => {
+      ignore(self.next())
+      Some(self.parse_escape_atom())
+    }
+    Some('.') => {
+      ignore(self.next())
+      Some(Any)
+    }
+    Some('^') => {
+      ignore(self.next())
+      Some(AnchorStart)
+    }
+    Some('$') => {
+      ignore(self.next())
+      Some(AnchorEnd)
+    }
+    Some(c) => {
+      ignore(self.next())
+      Some(Lit(c))
+    }
+  }
+}
+
+///|
+fn RegexParser::parse_seq(self : RegexParser) -> RegexNode {
+  let items : Array[RegexNode] = []
+  while true {
+    match self.parse_atom() {
+      None => break
+      Some(atom) => {
+        let mut node = atom
+        match self.peek() {
+          Some('*') => {
+            ignore(self.next())
+            node = Repeat(node, 0, None)
+          }
+          Some('+') => {
+            ignore(self.next())
+            node = Repeat(node, 1, None)
+          }
+          Some('?') => {
+            ignore(self.next())
+            node = Repeat(node, 0, Some(1))
+          }
+          Some('{') =>
+            match self.parse_braced_quantifier() {
+              Some((min_v, max_v)) => node = Repeat(node, min_v, max_v)
+              None => ()
+            }
+          _ => ()
+        }
+        items.push(node)
+      }
+    }
+  }
+  if items.length() == 0 {
+    Empty
+  } else if items.length() == 1 {
+    items[0]
+  } else {
+    Seq(items)
+  }
+}
+
+///|
+fn RegexParser::parse_alt(self : RegexParser) -> RegexNode {
+  let branches : Array[RegexNode] = [self.parse_seq()]
+  while true {
+    match self.peek() {
+      Some('|') => {
+        ignore(self.next())
+        branches.push(self.parse_seq())
+      }
+      _ => break
+    }
+  }
+  if branches.length() == 1 {
+    branches[0]
+  } else {
+    Alt(branches)
+  }
+}
+
+///|
+fn compile_regex(pattern : String) -> RegexNode {
+  let parser : RegexParser = { chars: pattern.to_array(), pos: 0, }
+  parser.parse_alt()
+}
+
+///|
+fn is_space_char(c : Char) -> Bool {
+  c == ' ' ||
+  c == '\t' ||
+  c == '\n' ||
+  c == '\r' ||
+  c == '\u000b' ||
+  c == '\u000c'
+}
+
+///|
+fn is_digit_char(c : Char) -> Bool {
+  c >= '0' && c <= '9'
+}
+
+///|
+fn is_word_char(c : Char) -> Bool {
+  (c >= 'A' && c <= 'Z') ||
+  (c >= 'a' && c <= 'z') ||
+  (c >= '0' && c <= '9') ||
+  c == '_'
+}
+
+///|
+fn is_graph_char(c : Char) -> Bool {
+  let code = c.to_int()
+  code >= 33 && code <= 126
+}
+
+///|
+fn match_class_atoms(c : Char, atoms : Array[ClassAtom]) -> Bool {
+  for atom in atoms {
+    match atom {
+      Single(x) => if c == x { return true }
+      Range(lo, hi) => if c >= lo && c <= hi { return true }
+      Space => if is_space_char(c) { return true }
+      NotSpace => if !is_space_char(c) { return true }
+      Word => if is_word_char(c) { return true }
+      NotWord => if !is_word_char(c) { return true }
+      Digit => if is_digit_char(c) { return true }
+      NotDigit => if !is_digit_char(c) { return true }
+      Graph => if is_graph_char(c) { return true }
+    }
+  }
+  false
+}
+
+///|
+fn match_nodes_list(
+  nodes : Array[RegexNode],
+  idx : Int32,
+  text : Array[Char],
+  pos : Int32,
+) -> Int32? {
+  if idx >= nodes.length() {
+    return Some(pos)
+  }
+  match nodes[idx] {
+    Empty => match_nodes_list(nodes, idx + 1, text, pos)
+    Seq(sub) => {
+      let combined : Array[RegexNode] = []
+      for s in sub {
+        combined.push(s)
+      }
+      for k = idx + 1; k < nodes.length(); k = k + 1 {
+        combined.push(nodes[k])
+      }
+      match_nodes_list(combined, 0, text, pos)
+    }
+    Alt(branches) => {
+      for branch in branches {
+        let next_nodes : Array[RegexNode] = [branch]
+        for k = idx + 1; k < nodes.length(); k = k + 1 {
+          next_nodes.push(nodes[k])
+        }
+        match match_nodes_list(next_nodes, 0, text, pos) {
+          Some(end_pos) => return Some(end_pos)
+          None => ()
+        }
+      }
+      None
+    }
+    Lit(ch) =>
+      if pos < text.length() && text[pos] == ch {
+        match_nodes_list(nodes, idx + 1, text, pos + 1)
+      } else {
+        None
+      }
+    Any =>
+      if pos < text.length() && text[pos] != '\n' {
+        match_nodes_list(nodes, idx + 1, text, pos + 1)
+      } else {
+        None
+      }
+    CharClass(negated, atoms) =>
+      if pos < text.length() {
+        let hit = match_class_atoms(text[pos], atoms)
+        let ok = if negated { !hit } else { hit }
+        if ok {
+          match_nodes_list(nodes, idx + 1, text, pos + 1)
+        } else {
+          None
+        }
+      } else {
+        None
+      }
+    AnchorStart =>
+      if pos == 0 || text[pos - 1] == '\n' {
+        match_nodes_list(nodes, idx + 1, text, pos)
+      } else {
+        None
+      }
+    AnchorEnd =>
+      if pos == text.length() || text[pos] == '\n' {
+        match_nodes_list(nodes, idx + 1, text, pos)
+      } else {
+        None
+      }
+    WordBoundary => {
+      let left_word = pos > 0 && is_word_char(text[pos - 1])
+      let right_word = pos < text.length() && is_word_char(text[pos])
+      if left_word != right_word {
+        match_nodes_list(nodes, idx + 1, text, pos)
+      } else {
+        None
+      }
+    }
+    Repeat(inner, min_v, max_opt) => {
+      let positions : Array[Int32] = [pos]
+      let mut cur = pos
+      let mut count = 0
+      while true {
+        match max_opt {
+          Some(max_v) if count >= max_v => break
+          _ => ()
+        }
+        match match_nodes_list([inner], 0, text, cur) {
+          Some(next_pos) => {
+            if next_pos == cur {
+              break
+            }
+            cur = next_pos
+            count = count + 1
+            positions.push(cur)
+          }
+          None => break
+        }
+      }
+      if count < min_v {
+        return None
+      }
+      let mut k = count
+      while k >= min_v {
+        match match_nodes_list(nodes, idx + 1, text, positions[k]) {
+          Some(end_pos) => return Some(end_pos)
+          None => ()
+        }
+        k = k - 1
+      }
+      None
+    }
+  }
+}
+
+///|
+fn regex_search(node : RegexNode, text_str : String) -> String? {
+  let chars = text_str.to_array()
+  let nodes = [node]
+  for start = 0; start <= chars.length(); start = start + 1 {
+    match match_nodes_list(nodes, 0, chars, start) {
+      Some(end_pos) => {
+        let buf = StringBuilder()
+        for i = start; i < end_pos; i = i + 1 {
+          buf.write_char(chars[i])
+        }
+        return Some(buf.to_string())
+      }
+      None => ()
+    }
+  }
+  None
+}
+
+// ============================================================================
+// Glob and path helpers
+// ============================================================================
+
+///|
+fn glob_match_str(pattern : String, text : String) -> Bool {
+  let p = pattern.to_array()
+  let t = text.to_array()
+  let mut pi = 0
+  let mut ti = 0
+  let mut star_pi = -1
+  let mut star_ti = 0
+  while ti < t.length() {
+    if pi < p.length() && (p[pi] == '?' || p[pi] == t[ti]) {
+      pi = pi + 1
+      ti = ti + 1
+    } else if pi < p.length() && p[pi] == '*' {
+      star_pi = pi
+      star_ti = ti
+      pi = pi + 1
+    } else if star_pi >= 0 {
+      pi = star_pi + 1
+      star_ti = star_ti + 1
+      ti = star_ti
+    } else {
+      return false
+    }
+  }
+  while pi < p.length() && p[pi] == '*' {
+    pi = pi + 1
+  }
+  pi == p.length()
+}
+
+///|
+fn basename(path : String) -> String {
+  let mut last_slash = -1
+  for i = 0; i < path.length(); i = i + 1 {
+    if path.code_unit_at(i).to_int() == 47 {
+      last_slash = i
+    }
+  }
+  if last_slash < 0 {
+    path
+  } else {
+    path[last_slash + 1:].to_owned()
+  }
+}
+
+///|
+fn path_matches_pattern(rel_path : String, pattern : String) -> Bool {
+  if !pattern.contains("/") {
+    return glob_match_str(pattern, basename(rel_path))
+  }
+  let pat_parts : Array[String] = []
+  for part in pattern.split("/") {
+    pat_parts.push(part.to_owned())
+  }
+  let path_parts : Array[String] = []
+  for part in rel_path.split("/") {
+    path_parts.push(part.to_owned())
+  }
+  if path_parts.length() < pat_parts.length() {
+    return false
+  }
+  let offset = path_parts.length() - pat_parts.length()
+  for i = 0; i < pat_parts.length(); i = i + 1 {
+    if !glob_match_str(pat_parts[i], path_parts[offset + i]) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+async fn walk_files(
+  root : String,
+  out : Array[String],
+  symlinks : Array[String],
+) -> Unit {
+  let entries = @fs.readdir(root, include_hidden=false, sort=true)
+  for name in entries {
+    let full = root + "/" + name
+    let kind = @fs.kind(full, follow_symlink=false)
+    if kind == SymLink {
+      symlinks.push(full)
+    } else if kind == Directory {
+      walk_files(full, out, symlinks)
+    } else if kind == Regular {
+      out.push(full)
+    }
+  }
+}
+
+///|
+fn rel_to(root : String, path : String) -> String {
+  let prefix = root + "/"
+  match path.strip_prefix(prefix) {
+    Some(v) => v.to_owned()
+    None => path
+  }
+}
+
+///|
+async fn path_exists_or_symlink(path : String) -> Bool {
+  try {
+    ignore(@fs.kind(path, follow_symlink=false))
+    true
+  } catch {
+    _ => false
+  }
+}
+
+// ============================================================================
+// JSON helpers
+// ============================================================================
+
+///|
+async fn as_object(val : Json, context : String) -> Map[String, Json] {
+  match val {
+    Object(map) => map
+    _ => {
+      fail("expected JSON object for " + context)
+      Map([])
+    }
+  }
+}
+
+///|
+async fn as_array(val : Json, context : String) -> Array[Json] {
+  match val {
+    Array(arr) => arr
+    _ => {
+      fail("expected JSON array for " + context)
+      []
+    }
+  }
+}
+
+///|
+async fn as_string(val : Json, context : String) -> String {
+  match val {
+    String(s) => s
+    _ => {
+      fail("expected JSON string for " + context)
+      ""
+    }
+  }
+}
+
+///|
+async fn as_string_array(val : Json, context : String) -> Array[String] {
+  let arr = as_array(val, context)
+  let out : Array[String] = []
+  for item in arr {
+    out.push(as_string(item, context))
+  }
+  out
+}
+
+// ============================================================================
+// Metadata checks
+// ============================================================================
+
+///|
+fn parse_quoted_import_line(stripped : String) -> String? {
+  let s = match stripped.strip_suffix(",") {
+    Some(v) => v.to_owned()
+    None => stripped
+  }
+  match s.strip_prefix("\"") {
+    Some(after) =>
+      match after.strip_suffix("\"") {
+        Some(inner) if inner.length() > 0 && !inner.contains("\"") =>
+          Some(inner.to_owned())
+        _ => None
+      }
+    None => None
+  }
+}
+
+///|
+async fn parse_moon_pkg_imports(path : String) -> Array[String] {
+  let text = @fs.read_text(path)
+  let imports_set : Map[String, Bool] = Map([])
+  let mut in_import_block = false
+  for raw_line in text.split("\n") {
+    let stripped = raw_line.trim().to_owned()
+    if stripped == "import {" {
+      in_import_block = true
+      continue
+    }
+    if in_import_block && stripped.has_prefix("}") {
+      in_import_block = false
+      continue
+    }
+    if !in_import_block {
+      continue
+    }
+    match parse_quoted_import_line(stripped) {
+      Some(imp) => imports_set[imp] = true
+      None => ()
+    }
+  }
+  let out = imports_set.keys().collect()
+  out.sort()
+  out
+}
+
+///|
+async fn check_package_imports(
+  repo_root : String,
+  manifest : Map[String, Json],
+) -> Unit {
+  let expected_obj = as_object(
+    manifest.get("package_imports").unwrap_or(Json::null()),
+    "package_imports",
+  )
+  let expected_packages : Map[String, Array[String]] = Map([])
+  for rel, val in expected_obj {
+    let imports = as_string_array(val, "package_imports." + rel)
+    imports.sort()
+    expected_packages[rel] = imports
+  }
+
+  let mod_files : Array[String] = []
+  let symlinks : Array[String] = []
+  walk_files(repo_root + "/modules", mod_files, symlinks)
+  let actual_packages : Map[String, Bool] = Map([])
+  for file in mod_files {
+    if basename(file) == "moon.pkg" {
+      actual_packages[rel_to(repo_root, file)] = true
+    }
+  }
+
+  let missing : Array[String] = []
+  for rel, _ in expected_packages {
+    if !actual_packages.contains(rel) {
+      missing.push(rel)
+    }
+  }
+  missing.sort()
+  if missing.length() > 0 {
+    fail("manifest references missing moon.pkg file(s): " + missing.join(", "))
+  }
+
+  let extra : Array[String] = []
+  for rel, _ in actual_packages {
+    if !expected_packages.contains(rel) {
+      extra.push(rel)
+    }
+  }
+  extra.sort()
+  if extra.length() > 0 {
+    fail(
+      "moon.pkg file(s) missing from dependency manifest: " + extra.join(", "),
+    )
+  }
+
+  let expected_keys = expected_packages.keys().collect()
+  expected_keys.sort()
+  for rel in expected_keys {
+    let expected_imports = expected_packages.get(rel).unwrap_or([])
+    let actual_imports = parse_moon_pkg_imports(repo_root + "/" + rel)
+    if actual_imports != expected_imports {
+      let exp_set : Map[String, Bool] = Map([])
+      let act_set : Map[String, Bool] = Map([])
+      for x in expected_imports {
+        exp_set[x] = true
+      }
+      for x in actual_imports {
+        act_set[x] = true
+      }
+      let missing_imp : Array[String] = []
+      let extra_imp : Array[String] = []
+      for x in expected_imports {
+        if !act_set.contains(x) {
+          missing_imp.push(x)
+        }
+      }
+      for x in actual_imports {
+        if !exp_set.contains(x) {
+          extra_imp.push(x)
+        }
+      }
+      let details : Array[String] = []
+      if missing_imp.length() > 0 {
+        details.push("missing imports: " + missing_imp.join(", "))
+      }
+      if extra_imp.length() > 0 {
+        details.push("unexpected imports: " + extra_imp.join(", "))
+      }
+      fail(rel + " dependency boundary changed; " + details.join("; "))
+    }
+  }
+}
+
+///|
+async fn check_public_api(
+  repo_root : String,
+  manifest : Map[String, Json],
+) -> Unit {
+  let public_api = as_object(
+    manifest.get("public_api").unwrap_or(Json::null()),
+    "public_api",
+  )
+  for relative, policy_val in public_api {
+    let path = repo_root + "/" + relative
+    if !@fs.exists(path) {
+      fail("public API file missing: " + relative)
+    }
+    let text = @fs.read_text(path)
+    let policy = as_object(policy_val, "public_api." + relative)
+    match policy.get("required") {
+      Some(req_val) =>
+        for pattern in as_string_array(req_val, "required") {
+          let re = compile_regex(pattern)
+          match regex_search(re, text) {
+            None =>
+              fail(
+                relative + " is missing required public API pattern: " + pattern,
+              )
+            Some(_) => ()
+          }
+        }
+      None => ()
+    }
+    match policy.get("forbidden") {
+      Some(forb_val) =>
+        for pattern in as_string_array(forb_val, "forbidden") {
+          let re = compile_regex(pattern)
+          match regex_search(re, text) {
+            Some(matched) =>
+              fail(relative + " exposes forbidden public API: " + matched)
+            None => ()
+          }
+        }
+      None => ()
+    }
+  }
+}
+
+///|
+async fn package_paths(module_root : String) -> Map[String, Bool] {
+  let files : Array[String] = []
+  let symlinks : Array[String] = []
+  walk_files(module_root, files, symlinks)
+  let paths : Map[String, Bool] = Map([])
+  for file in files {
+    if basename(file) == "moon.pkg" {
+      let pkg_dir = parent_dir(file).unwrap_or(module_root)
+      if pkg_dir == module_root {
+        paths["."] = true
+      } else {
+        paths[rel_to(module_root, pkg_dir)] = true
+      }
+    }
+  }
+  paths
+}
+
+///|
+async fn check_module_packages(
+  repo_root : String,
+  manifest : Map[String, Json],
+) -> Unit {
+  let mod_pkgs = match manifest.get("module_packages") {
+    Some(val) => as_object(val, "module_packages")
+    None => return
+  }
+  for relative, policy_val in mod_pkgs {
+    let module_root = repo_root + "/" + relative
+    if !@fs.exists(module_root) {
+      fail("module package root missing: " + relative)
+    }
+    let actual = package_paths(module_root)
+    let policy = as_object(policy_val, "module_packages." + relative)
+    let allowed : Map[String, Bool] = Map([])
+    match policy.get("allowed") {
+      Some(v) =>
+        for p in as_string_array(v, "allowed") {
+          allowed[p] = true
+        }
+      None => ()
+    }
+    let internal : Map[String, Bool] = Map([])
+    match policy.get("internal") {
+      Some(v) =>
+        for p in as_string_array(v, "internal") {
+          internal[p] = true
+        }
+      None => ()
+    }
+
+    let unexpected : Array[String] = []
+    for p, _ in actual {
+      if !allowed.contains(p) && !internal.contains(p) {
+        unexpected.push(p)
+      }
+    }
+    unexpected.sort()
+    if unexpected.length() > 0 {
+      fail(
+        relative +
+        " has package(s) outside its public inventory: " +
+        unexpected.join(", "),
+      )
+    }
+
+    let missing_public : Array[String] = []
+    for p, _ in allowed {
+      if !actual.contains(p) {
+        missing_public.push(p)
+      }
+    }
+    missing_public.sort()
+    if missing_public.length() > 0 {
+      fail(
+        relative + " is missing public package(s): " + missing_public.join(", "),
+      )
+    }
+
+    let missing_internal : Array[String] = []
+    for p, _ in internal {
+      if !actual.contains(p) {
+        missing_internal.push(p)
+      }
+    }
+    missing_internal.sort()
+    if missing_internal.length() > 0 {
+      fail(
+        relative +
+        " is missing internal package(s): " +
+        missing_internal.join(", "),
+      )
+    }
+
+    let invalid_internal : Array[String] = []
+    for p, _ in internal {
+      if !p.has_prefix("internal/") {
+        invalid_internal.push(p)
+      }
+    }
+    invalid_internal.sort()
+    if invalid_internal.length() > 0 {
+      fail(
+        relative +
+        " internal inventory must use internal/ paths: " +
+        invalid_internal.join(", "),
+      )
+    }
+  }
+}
+
+///|
+async fn check_internal_package_imports(
+  repo_root : String,
+  manifest : Map[String, Json],
+) -> Unit {
+  let roots_val = match manifest.get("internal_package_roots") {
+    Some(v) => v
+    None => return
+  }
+  let all_files : Array[String] = []
+  let symlinks : Array[String] = []
+  walk_files(repo_root + "/modules", all_files, symlinks)
+  walk_files(repo_root + "/tools", all_files, symlinks)
+  let pkg_files : Array[String] = []
+  for f in all_files {
+    if basename(f) == "moon.pkg" {
+      pkg_files.push(f)
+    }
+  }
+  pkg_files.sort()
+
+  for policy_val in as_array(roots_val, "internal_package_roots") {
+    let policy = as_object(policy_val, "internal_package_roots[]")
+    let owner_mod = as_string(
+      policy.get("module").unwrap_or(Json::null()),
+      "module",
+    )
+    let import_prefix = as_string(
+      policy.get("import_prefix").unwrap_or(Json::null()),
+      "import_prefix",
+    )
+    let owner_prefix = repo_root + "/" + owner_mod + "/"
+    for path in pkg_files {
+      let imports = parse_moon_pkg_imports(path)
+      let mut has_internal_imp = false
+      for imp in imports {
+        if imp.has_prefix(import_prefix) {
+          has_internal_imp = true
+          break
+        }
+      }
+      if !has_internal_imp {
+        continue
+      }
+      if path.has_prefix(owner_prefix) {
+        continue
+      }
+      fail(
+        rel_to(repo_root, path) +
+        " imports implementation package under " +
+        import_prefix,
+      )
+    }
+  }
+}
+
+///|
+async fn policy_files(
+  repo_root : String,
+  policy : Map[String, Json],
+) -> Array[String] {
+  let globs = match policy.get("globs") {
+    Some(v) => as_string_array(v, "globs")
+    None => ["*.mbt", "*.mbti", "moon.pkg"]
+  }
+  let excludes = match policy.get("exclude") {
+    Some(v) => as_string_array(v, "exclude")
+    None => []
+  }
+  let paths_arr = as_string_array(
+    policy.get("paths").unwrap_or(Json::null()),
+    "paths",
+  )
+  let selected : Map[String, Bool] = Map([])
+  for relative in paths_arr {
+    let root = repo_root + "/" + relative
+    if !@fs.exists(root) {
+      fail("concept ownership path missing: " + relative)
+    }
+    let candidates : Array[String] = []
+    if @fs.kind(root) == Regular {
+      candidates.push(root)
+    } else {
+      let walked : Array[String] = []
+      let symlinks : Array[String] = []
+      walk_files(root, walked, symlinks)
+      for f in walked {
+        let rel_sub = rel_to(root, f)
+        let mut matched_glob = false
+        for g in globs {
+          if path_matches_pattern(rel_sub, g) {
+            matched_glob = true
+            break
+          }
+        }
+        if matched_glob {
+          candidates.push(f)
+        }
+      }
+    }
+    for f in candidates {
+      let rel = rel_to(repo_root, f)
+      let mut excluded = false
+      for pat in excludes {
+        if path_matches_pattern(rel, pat) {
+          excluded = true
+          break
+        }
+      }
+      if !excluded {
+        selected[f] = true
+      }
+    }
+  }
+  let out = selected.keys().collect()
+  out.sort()
+  out
+}
+
+///|
+async fn check_concept_ownership(
+  repo_root : String,
+  manifest : Map[String, Json],
+) -> Unit {
+  let policies_val = match manifest.get("concept_ownership") {
+    Some(v) => v
+    None => return
+  }
+  for policy_val in as_array(policies_val, "concept_ownership") {
+    let policy = as_object(policy_val, "concept_ownership[]")
+    let name = as_string(policy.get("name").unwrap_or(Json::null()), "name")
+    let forbidden = as_string(
+      policy.get("forbidden").unwrap_or(Json::null()),
+      "forbidden",
+    )
+    let re = compile_regex(forbidden)
+    let matches : Array[String] = []
+    for path in policy_files(repo_root, policy) {
+      let text = @fs.read_text(path)
+      match regex_search(re, text) {
+        Some(m) => matches.push(rel_to(repo_root, path) + ":" + m)
+        None => ()
+      }
+    }
+    if matches.length() > 0 {
+      let shown : Array[String] = []
+      for i = 0; i < matches.length() && i < 8; i = i + 1 {
+        shown.push(matches[i])
+      }
+      fail(name + " violates conceptual ownership: " + shown.join(", "))
+    }
+  }
+}
+
+///|
+fn parse_interface_imports(text : String) -> Map[String, String] {
+  let aliases : Map[String, String] = Map([])
+  let mut in_import_block = false
+  for raw_line in text.split("\n") {
+    let stripped = raw_line.trim().to_owned()
+    if stripped == "import {" {
+      in_import_block = true
+      continue
+    }
+    if in_import_block && stripped.has_prefix("}") {
+      break
+    }
+    if !in_import_block {
+      continue
+    }
+    match parse_quoted_import_line(stripped) {
+      Some(pkg_name) => aliases[basename(pkg_name)] = pkg_name
+      None => ()
+    }
+  }
+  aliases
+}
+
+///|
+async fn package_interface_index(repo_root : String) -> Map[String, String] {
+  let files : Array[String] = []
+  let symlinks : Array[String] = []
+  walk_files(repo_root + "/modules", files, symlinks)
+  let index : Map[String, String] = Map([])
+  for file in files {
+    if basename(file) == "pkg.generated.mbti" {
+      let text = @fs.read_text(file)
+      for raw_line in text.split("\n") {
+        let line = raw_line.trim_end(chars="\r").to_owned()
+        match line.strip_prefix("package \"") {
+          Some(after) =>
+            match after.strip_suffix("\"") {
+              Some(pkg_name) if pkg_name.length() > 0 &&
+                !pkg_name.contains("\"") => {
+                index[pkg_name.to_owned()] = file
+                break
+              }
+              _ => ()
+            }
+          None => ()
+        }
+      }
+    }
+  }
+  index
+}
+
+///|
+fn is_ident_str(s : String) -> Bool {
+  if s.length() == 0 {
+    return false
+  }
+  for c in s {
+    if !is_word_char(c) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+async fn exported_type_methods(
+  repo_root : String,
+  interface_path : String,
+  type_name : String,
+  interfaces : Map[String, String],
+) -> Map[String, Bool] {
+  let text = @fs.read_text(interface_path)
+  let methods : Map[String, Bool] = Map([])
+  let fn_prefix = "pub fn " + type_name + "::"
+  let using_suffix = " {type " + type_name + "}"
+  let mut reexport_alias : String? = None
+  for raw_line in text.split("\n") {
+    let line = raw_line.trim_end(chars="\r").to_owned()
+    match line.strip_prefix(fn_prefix) {
+      Some(after) =>
+        match after.find("(") {
+          Some(lparen) => {
+            let method_name = after[:lparen].to_owned()
+            if is_ident_str(method_name) {
+              methods[method_name] = true
+            }
+          }
+          None => ()
+        }
+      None => ()
+    }
+    match line.strip_prefix("pub using @") {
+      Some(after) =>
+        match after.strip_suffix(using_suffix) {
+          Some(alias_view) => {
+            let alias_name = alias_view.to_owned()
+            if is_ident_str(alias_name) {
+              reexport_alias = Some(alias_name)
+            }
+          }
+          None => ()
+        }
+      None => ()
+    }
+  }
+  if methods.length() > 0 {
+    return methods
+  }
+  match reexport_alias {
+    None => Map([])
+    Some(alias_name) => {
+      let imports = parse_interface_imports(text)
+      match imports.get(alias_name) {
+        Some(pkg_name) =>
+          match interfaces.get(pkg_name) {
+            Some(target_path) =>
+              exported_type_methods(
+                repo_root, target_path, type_name, interfaces,
+              )
+            None => {
+              fail(
+                "cannot resolve re-exported type " +
+                type_name +
+                " from " +
+                rel_to(repo_root, interface_path),
+              )
+              Map([])
+            }
+          }
+        None => {
+          fail(
+            "cannot resolve re-exported type " +
+            type_name +
+            " from " +
+            rel_to(repo_root, interface_path),
+          )
+          Map([])
+        }
+      }
+    }
+  }
+}
+
+///|
+async fn check_exported_type_methods(
+  repo_root : String,
+  manifest : Map[String, Json],
+) -> Unit {
+  let policies_val = match manifest.get("exported_type_methods") {
+    Some(v) => v
+    None => return
+  }
+  let interfaces = package_interface_index(repo_root)
+  for policy_val in as_array(policies_val, "exported_type_methods") {
+    let policy = as_object(policy_val, "exported_type_methods[]")
+    let relative = as_string(
+      policy.get("interface").unwrap_or(Json::null()),
+      "interface",
+    )
+    let type_name = as_string(
+      policy.get("type").unwrap_or(Json::null()),
+      "type",
+    )
+    let path = repo_root + "/" + relative
+    if !@fs.exists(path) {
+      fail("type interface file missing: " + relative)
+    }
+    let actual = exported_type_methods(repo_root, path, type_name, interfaces)
+    let expected : Map[String, Bool] = Map([])
+    for
+      m in as_string_array(
+        policy.get("allowed").unwrap_or(Json::null()),
+        "allowed",
+      ) {
+      expected[m] = true
+    }
+    let extra : Array[String] = []
+    let missing : Array[String] = []
+    for m, _ in actual {
+      if !expected.contains(m) {
+        extra.push(m)
+      }
+    }
+    for m, _ in expected {
+      if !actual.contains(m) {
+        missing.push(m)
+      }
+    }
+    extra.sort()
+    missing.sort()
+    if extra.length() > 0 || missing.length() > 0 {
+      let details : Array[String] = []
+      if extra.length() > 0 {
+        details.push("extra methods: " + extra.join(", "))
+      }
+      if missing.length() > 0 {
+        details.push("missing methods: " + missing.join(", "))
+      }
+      fail(
+        relative +
+        " " +
+        type_name +
+        " method inventory changed; " +
+        details.join("; "),
+      )
+    }
+  }
+}
+
+///|
+async fn check_source_symlinks(
+  repo_root : String,
+  manifest : Map[String, Json],
+) -> Unit {
+  let forbid = match manifest.get("forbid_unlisted_source_symlinks") {
+    Some(True) => true
+    _ => false
+  }
+  if !forbid {
+    return
+  }
+  let files : Array[String] = []
+  let symlinks : Array[String] = []
+  walk_files(repo_root + "/modules", files, symlinks)
+  if symlinks.length() > 0 {
+    let rels : Array[String] = []
+    for s in symlinks {
+      rels.push(rel_to(repo_root, s))
+    }
+    rels.sort()
+    fail("source symlink(s) are forbidden: " + rels.join(", "))
+  }
+}
+
+///|
+async fn check_source_owners(
+  repo_root : String,
+  manifest : Map[String, Json],
+) -> Unit {
+  let policies_val = match manifest.get("source_owners") {
+    Some(v) => v
+    None => return
+  }
+  for policy_val in as_array(policies_val, "source_owners") {
+    let policy = as_object(policy_val, "source_owners[]")
+    let concept = as_string(
+      policy.get("concept").unwrap_or(Json::null()),
+      "concept",
+    )
+    let owner_rel = as_string(
+      policy.get("owner").unwrap_or(Json::null()),
+      "owner",
+    )
+    let owner = repo_root + "/" + owner_rel
+    let is_regular_non_symlink = try
+      @fs.kind(owner, follow_symlink=false) == Regular
+    catch {
+      _ => false
+    }
+    if !is_regular_non_symlink {
+      fail(concept + " owner must be one regular source file: " + owner_rel)
+    }
+    match policy.get("retired_paths") {
+      Some(v) =>
+        for retired_rel in as_string_array(v, "retired_paths") {
+          let retired = repo_root + "/" + retired_rel
+          if path_exists_or_symlink(retired) {
+            fail(
+              concept + " retired duplicate path still exists: " + retired_rel,
+            )
+          }
+        }
+      None => ()
+    }
+    let owner_real = @fs.realpath(owner)
+    let owner_digest = @sha256.sum256(@fs.read_binary(owner))
+    let duplicates : Array[String] = []
+    match policy.get("copy_scan_paths") {
+      Some(v) =>
+        for scan_rel in as_string_array(v, "copy_scan_paths") {
+          let scan_root = repo_root + "/" + scan_rel
+          if !@fs.exists(scan_root) {
+            fail("source ownership scan path missing: " + scan_rel)
+          }
+          let files : Array[String] = []
+          let symlinks : Array[String] = []
+          walk_files(scan_root, files, symlinks)
+          for candidate in files {
+            if !candidate.has_suffix(".mbt") {
+              continue
+            }
+            if @fs.realpath(candidate) == owner_real {
+              continue
+            }
+            if @sha256.sum256(@fs.read_binary(candidate)) == owner_digest {
+              duplicates.push(rel_to(repo_root, candidate))
+            }
+          }
+        }
+      None => ()
+    }
+    duplicates.sort()
+    if duplicates.length() > 0 {
+      fail(
+        concept + " has copied implementation source: " + duplicates.join(", "),
+      )
+    }
+  }
+}
+
+///|
+fn main {
+  let repo_root = find_repo_root()
+  let manifest_rel = "testdata/architecture_guardrails_manifest.json"
+  let manifest_path = repo_root + "/" + manifest_rel
+  if !@fs.exists(manifest_path) {
+    fail("missing manifest: " + manifest_rel)
+  }
+  let manifest_json = @json.parse(@fs.read_text(manifest_path))
+  let manifest = as_object(manifest_json, "manifest")
+  check_package_imports(repo_root, manifest)
+  check_public_api(repo_root, manifest)
+  check_module_packages(repo_root, manifest)
+  check_internal_package_imports(repo_root, manifest)
+  check_concept_ownership(repo_root, manifest)
+  check_exported_type_methods(repo_root, manifest)
+  check_source_owners(repo_root, manifest)
+  check_source_symlinks(repo_root, manifest)
+  println("architecture metadata checks passed")
+}
